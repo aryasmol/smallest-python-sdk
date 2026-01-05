@@ -62,43 +62,34 @@ async def setup(session: AgentSession):
 
 <Tabs>
   <Tab title="Linear">
-    The simplest pattern—events flow sequentially through each node.
-    
-    ```python
-    session.add_edge(node_a, node_b)
-    session.add_edge(node_b, node_c)
-    ```
+    The simplest pattern—events flow sequentially.
     
     ```
     [Root] → [A] → [B] → [C] → [Sink]
     ```
-    
-    **Use case:** Simple pipelines with logging, validation, then processing.
+
+    ```python
+    session.add_edge(node_a, node_b)
+    session.add_edge(node_b, node_c)
+    ```
   </Tab>
   
   <Tab title="Fork (Branching)">
-    One parent sends to multiple children—events are **copied** to each.
-    
-    ```python
-    session.add_edge(router, sales_agent)
-    session.add_edge(router, support_agent)
-    ```
+    Events are **copied** to multiple children. Useful for routing.
     
     ```
     [Root] → [Router] ─┬→ [Sales] → [Sink]
                        └→ [Support] → [Sink]
     ```
     
-    **Use case:** Intent-based routing to specialized agents.
+    ```python
+    session.add_edge(router, sales_agent)
+    session.add_edge(router, support_agent)
+    ```
   </Tab>
   
   <Tab title="Join (Merging)">
-    Multiple parents send to one child.
-    
-    ```python
-    session.add_edge(sales_agent, aggregator)
-    session.add_edge(support_agent, aggregator)
-    ```
+    Multiple streams merge into one. Useful for aggregation.
     
     ```
     [Sales] ───┐
@@ -106,25 +97,26 @@ async def setup(session: AgentSession):
     [Support] ─┘
     ```
     
-    **Use case:** Collecting responses from parallel agents.
+    ```python
+    session.add_edge(sales_agent, aggregator)
+    session.add_edge(support_agent, aggregator)
+    ```
   </Tab>
   
   <Tab title="Diamond">
-    Fork then join—parallel processing with aggregation.
+    Parallel processing with a final merge.
     
+    ```
+    [Root] → [Splitter] ─┬→ [A] ─┐
+                         └→ [B] ─┴→ [Merger] → [Sink]
+    ```
+
     ```python
     session.add_edge(splitter, path_a)
     session.add_edge(splitter, path_b)
     session.add_edge(path_a, merger)
     session.add_edge(path_b, merger)
     ```
-    
-    ```
-    [Root] → [Splitter] ─┬→ [A] ─┐
-                         └→ [B] ─┴→ [Merger] → [Sink]
-    ```
-    
-    **Use case:** Parallel enrichment (e.g., fetch from CRM + database simultaneously).
   </Tab>
 </Tabs>
 
@@ -139,7 +131,7 @@ Nodes without explicit parents connect to **Root**. Nodes without explicit child
 session.add_node(my_agent)
 
 # Automatically becomes:
-# [Root] → [my_agent] → [Sink]
+# [Root] -> [my_agent] -> [Sink]
 ```
 
 This means a minimal agent only needs:
@@ -222,57 +214,46 @@ class RouterNode(Node):
 
 ---
 
-## Debugging Graphs
-
-### Visualize the Graph
-
-Log the node connections at startup:
-
-```python
-async def setup(session: AgentSession):
-    # Add nodes and edges...
-    
-    await session.start()
-    
-    # Log the graph structure
-    for node in session.nodes:
-        children = [c.name for c in node._children]
-        logger.info(f"{node.name} → {children}")
-    
-    await session.wait_until_complete()
-```
-
-### Trace Event Flow
-
-Add a logger node at the start:
-
-```python
-class TracerNode(Node):
-    async def process_event(self, event):
-        logger.debug(f"[{self.name}] {event.type}: {event}")
-        await self.send_event(event)
-```
-
----
-
 ## Best Practices
 
-| Practice | Why |
-|----------|-----|
-| **Keep graphs shallow** | Deep nesting adds latency and complexity |
-| **Use meaningful node names** | Makes debugging much easier |
-| **Avoid fan-out > 3** | More than 3 children often indicates design issues |
-| **Document your graph** | Draw the intended flow before coding |
+<AccordionGroup>
+  <Accordion title="Keep graphs shallow" icon="layer-group">
+    Deeply nested graphs increase latency. Events have to hop through every node.
+    
+    **Bad:** `A -> B -> C -> D -> E` (5 hops)
+    **Good:** `Router -> [A, B, C, D, E]` (2 hops)
+  </Accordion>
+
+  <Accordion title="Use meaningful node names" icon="tag">
+    You will thank yourself when reading logs.
+    
+    ```python
+    # Good
+    LoggerNode(name="input_logger")
+    
+    # Bad
+    LoggerNode(name="log1")
+    ```
+  </Accordion>
+
+  <Accordion title="Avoid fan-out > 3" icon="arrows-split-up-and-left">
+    If a node is sending to more than 3 children, it's usually better to have a dedicated Router node that decides where the event goes, rather than broadcasting to everyone.
+  </Accordion>
+  
+  <Accordion title="Draw it first" icon="pencil">
+    Graphs can get complex. Sketching the flow on paper (or Excalidraw) before coding saves a lot of headaches.
+  </Accordion>
+</AccordionGroup>
 
 ---
 
 ## Next Steps
 
 <CardGroup cols={2}>
-  <Card title="Events" icon="bolt" href="/dev/introduction/core-concepts/events">
-    Understand the event types flowing through graphs.
+  <Card title="Start Building" icon="hammer" href="/dev/introduction/quickstart">
+    Build your first agent.
   </Card>
-  <Card title="Nodes" icon="cube" href="/dev/introduction/core-concepts/nodes">
-    Deep dive into node implementation.
+  <Card title="Events" icon="bolt" href="/dev/introduction/core-concepts/events">
+     See what flows through the graph.
   </Card>
 </CardGroup>

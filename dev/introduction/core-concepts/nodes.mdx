@@ -105,12 +105,13 @@ class MyAgent(OutputAgentNode):
 
 <Tabs>
   <Tab title="Logger">
+    Logs every event for debugging.
+
     ```python
     from loguru import logger
     from smallestai.atoms.agent.nodes import Node
 
     class LoggerNode(Node):
-        """Logs every event for debugging."""
         async def process_event(self, event):
             # Log the event
             logger.info(f"[{event.type}] {event}")
@@ -120,9 +121,10 @@ class MyAgent(OutputAgentNode):
     ```
   </Tab>
   <Tab title="Filter">
+    Only lets specific events pass through.
+
     ```python
     class FilterNode(Node):
-        """Only lets specific events pass through."""
         def __init__(self, allowed_types):
             super().__init__(name="filter")
             self.allowed_types = allowed_types
@@ -134,9 +136,10 @@ class MyAgent(OutputAgentNode):
     ```
   </Tab>
   <Tab title="Counter">
+    Counts events (e.g., conversation turns).
+
     ```python
     class TurnCounter(Node):
-        """Counts events (e.g., conversation turns)."""
         def __init__(self):
             super().__init__(name="counter")
             self.count = 0
