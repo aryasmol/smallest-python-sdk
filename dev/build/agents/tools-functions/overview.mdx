@@ -1,26 +1,115 @@
 ---
-title: "Tools & Functions"
+title: "Tools"
 sidebarTitle: "Overview"
 description: "Giving your agent the ability to take action."
 ---
 
-**Tools** allow your agent to interact with the outside world—querying databases, calling APIs, or performing actions based on user requests.
+Tools let your agent do things—look up orders, check weather, book appointments, or end a call. When a user asks something that requires real data or an action, the LLM decides to call a tool instead of making something up.
 
----
+## How Tool Calling Works
 
-## Sections
+```
+User: "What's the weather in NYC?"
+         │
+         ▼
+┌─────────────────────────────────────────────┐
+│  LLM analyzes the request                   │
+│  Decides: "I need to call get_weather"      │
+└─────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────┐
+│  Your tool runs                             │
+│  get_weather("New York, NY") → {"temp": 72} │
+└─────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────┐
+│  LLM receives the result                    │
+│  Generates: "It's 72°F in New York!"        │
+└─────────────────────────────────────────────┘
+```
 
-<CardGroup cols={2}>
-  <Card title="Built-in Tools" icon="toolbox" href="/dev/build/agents/tools-functions/built-in-tools">
-    Pre-made tools for common tasks.
-  </Card>
-  <Card title="Defining Tools" icon="code" href="/dev/build/agents/tools-functions/defining-tools">
-    Writing custom Python functions.
-  </Card>
-  <Card title="Executing Tools" icon="play" href="/dev/build/agents/tools-functions/executing-tools">
-    How the agent runs your functions.
-  </Card>
-  <Card title="Tool Context" icon="database" href="/dev/build/agents/tools-functions/tool-context">
-    Accessing session state inside tools.
-  </Card>
-</CardGroup>
+The LLM doesn't run your code directly. Instead, it returns a **tool call request** with the function name and arguments. Your agent executes the tool, then sends the result back to the LLM so it can formulate a natural response.
+
+## Quick Example
+
+Here's a minimal agent with one tool:
+
+```python
+import os
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+from smallestai.atoms.agent.tools import ToolRegistry, function_tool
+
+class WeatherAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="weather-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
+        
+        # Set up tools
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.discover(self)
+        
+        self.context.add_message({
+            "role": "system",
+            "content": "You help users check the weather."
+        })
+    
+    @function_tool()
+    def get_weather(self, location: str):
+        """Get current weather for a location.
+        
+        Args:
+            location: City name, e.g. "San Francisco, CA"
+        """
+        # Your API call here
+        return {"temp": 72, "conditions": "Sunny"}
+    
+    async def generate_response(self):
+        # Call LLM with tools
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True,
+            tools=self.tool_registry.get_schemas()
+        )
+        
+        tool_calls = []
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            if chunk.tool_calls:
+                tool_calls.extend(chunk.tool_calls)
+        
+        # If LLM requested tools, execute them
+        if tool_calls:
+            results = await self.tool_registry.execute(tool_calls=tool_calls)
+            
+            # Add results to context
+            self.context.add_messages([
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": str(tc.arguments)}}
+                        for tc in tool_calls
+                    ]
+                },
+                *[{"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                  for tc, result in zip(tool_calls, results)]
+            ])
+            
+            # Get final response
+            final = await self.llm.chat(messages=self.context.messages, stream=True)
+            async for chunk in final:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## What's Next
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [Defining Tools](/dev/build/agents/tools-functions/defining-tools) | The `@function_tool` decorator, docstrings, parameter types, async tools |
+| [Tool Execution](/dev/build/agents/tools-functions/executing-tools) | The ToolRegistry, handling tool calls, feeding results back to the LLM |
+| [Built-in Actions](/dev/build/agents/tools-functions/built-in-tools) | SDK-provided actions: ending calls, transferring to humans |

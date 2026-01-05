@@ -1,236 +1,155 @@
 ---
-title: "Executing Tools"
-description: "Handle tool calls in your agent's response loop."
+title: "Tool Execution"
+description: "Register tools and handle LLM tool calls."
 ---
 
-When the LLM decides to use a tool, it returns tool calls instead of (or alongside) content. Your agent must detect these, execute the tools, and continue the conversation.
+The `ToolRegistry` discovers your tools, generates schemas for the LLM, and executes tool calls when the LLM requests them.
 
-## Basic Execution
+## Setup
 
 ```python
+from smallestai.atoms.agent.tools import ToolRegistry, function_tool
+
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
+        
+        # Create registry and discover tools
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.discover(self)
+    
+    @function_tool()
+    def get_weather(self, location: str):
+        """Get weather for a location."""
+        return {"temp": 72, "conditions": "Sunny"}
+```
+
+`discover(self)` scans the agent for methods decorated with `@function_tool()`.
+
+## Calling the LLM with Tools
+
+Pass tool schemas to the LLM:
+
+```python
+response = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True,
+    tools=self.tool_registry.get_schemas()
+)
+```
+
+The LLM may respond with text, tool calls, or both.
+
+## Handling Tool Calls
+
+Collect tool calls during streaming, then execute them:
+
+```python
+from typing import List
+from smallestai.atoms.agent.clients.types import ToolCall
+
 async def generate_response(self):
     response = await self.llm.chat(
         messages=self.context.messages,
         stream=True,
-        tools=self.tool_schemas
+        tools=self.tool_registry.get_schemas()
     )
     
-    tool_calls = []
+    tool_calls: List[ToolCall] = []
     
-    # Collect tool calls while streaming
+    # Stream response and collect tool calls
     async for chunk in response:
         if chunk.content:
             yield chunk.content
         if chunk.tool_calls:
             tool_calls.extend(chunk.tool_calls)
     
-    # Execute if tools were called
+    # Execute tools if any were called
     if tool_calls:
-        results = await self.tool_registry.execute(tool_calls)
-        
-        # Add results to context
-        for result in results:
-            self.context.add_message({
-                "role": "tool",
-                "tool_call_id": result.tool_call_id,
-                "content": result.content
-            })
-        
-        # Generate follow-up with results
-        followup = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
+        results = await self.tool_registry.execute(
+            tool_calls=tool_calls,
+            parallel=True
         )
         
-        async for chunk in followup:
-            if chunk.content:
-                yield chunk.content
+        # Add to context and get final response
+        # (see below)
 ```
 
-## Execution Flow
+## Feeding Results Back
 
+After executing tools, add the results to context and call the LLM again:
+
+```python
+if tool_calls:
+    results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
+    
+    # Add tool calls and results to context
+    self.context.add_messages([
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {
+                        "name": tc.name,
+                        "arguments": str(tc.arguments),
+                    },
+                }
+                for tc in tool_calls
+            ],
+        },
+        *[
+            {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+            for tc, result in zip(tool_calls, results)
+        ],
+    ])
+    
+    # Call LLM again with tool results
+    final_response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True
+    )
+    
+    async for chunk in final_response:
+        if chunk.content:
+            yield chunk.content
 ```
-1. LLM returns tool_calls in response
-   ↓
-2. Collect tool_calls while streaming content
-   ↓
-3. Execute tools via registry.execute()
-   ↓  
-4. Add results to context as "tool" messages
-   ↓
-5. Call LLM again to generate final response
-```
+
+## ToolRegistry API
+
+| Method | Description |
+|--------|-------------|
+| `discover(obj)` | Scan object for `@function_tool` methods |
+| `get_schemas()` | Return OpenAI-format tool definitions |
+| `execute(tool_calls, parallel=True)` | Run tool calls and return results |
 
 ## Parallel Execution
 
-By default, tools execute in parallel:
+By default, tools run in parallel when the LLM requests multiple:
 
 ```python
-# These execute concurrently
-results = await self.tool_registry.execute([
-    {"name": "get_weather", "arguments": {"city": "NYC"}},
-    {"name": "get_time", "arguments": {"timezone": "EST"}}
-])
+# Parallel (faster)
+results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
+
+# Sequential (if dependencies exist)
+results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=False)
 ```
 
-## Sequential Execution
+---
 
-For dependent operations:
+## Tips
 
-```python
-results = await self.tool_registry.execute(tool_calls, parallel=False)
-```
-
-## Intermediate Feedback
-
-Provide feedback while tools execute:
-
-```python
-async def generate_response(self):
-    response = await self.llm.chat(
-        messages=self.context.messages,
-        stream=True,
-        tools=self.tool_schemas
-    )
-    
-    tool_calls = []
-    
-    async for chunk in response:
-        if chunk.content:
-            yield chunk.content
-        if chunk.tool_calls:
-            tool_calls.extend(chunk.tool_calls)
-    
-    if tool_calls:
-        # Immediate feedback
-        yield " Let me check that for you. "
-        
-        results = await self.tool_registry.execute(tool_calls)
-        
-        for result in results:
-            self.context.add_message({
-                "role": "tool",
-                "tool_call_id": result.tool_call_id,
-                "content": result.content
-            })
-        
-        # Continue with results
-        followup = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
-        )
-        
-        async for chunk in followup:
-            if chunk.content:
-                yield chunk.content
-```
-
-## Error Handling
-
-Handle execution failures gracefully:
-
-```python
-async def generate_response(self):
-    # ... get tool_calls ...
-    
-    if tool_calls:
-        try:
-            results = await self.tool_registry.execute(tool_calls)
-            
-            for result in results:
-                self.context.add_message({
-                    "role": "tool",
-                    "tool_call_id": result.tool_call_id,
-                    "content": result.content
-                })
-                
-        except Exception as e:
-            logger.error(f"Tool execution failed: {e}")
-            
-            # Add error message so LLM can respond appropriately
-            for call in tool_calls:
-                self.context.add_message({
-                    "role": "tool",
-                    "tool_call_id": call.id,
-                    "content": json.dumps({"error": "Tool execution failed"})
-                })
-        
-        # LLM will handle the error gracefully
-        followup = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
-        )
-        
-        async for chunk in followup:
-            if chunk.content:
-                yield chunk.content
-```
-
-## Timeouts
-
-Set execution timeouts for long-running tools:
-
-```python
-import asyncio
-
-async def generate_response(self):
-    # ... get tool_calls ...
-    
-    if tool_calls:
-        try:
-            results = await asyncio.wait_for(
-                self.tool_registry.execute(tool_calls),
-                timeout=10.0  # 10 second timeout
-            )
-        except asyncio.TimeoutError:
-            yield "That's taking longer than expected. Let me try something else."
-            return
-```
-
-## Chained Tool Calls
-
-Handle LLM requesting multiple rounds of tools:
-
-```python
-async def generate_response(self):
-    max_rounds = 3
-    
-    for round in range(max_rounds):
-        response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True,
-            tools=self.tool_schemas
-        )
-        
-        tool_calls = []
-        
-        async for chunk in response:
-            if chunk.content:
-                yield chunk.content
-            if chunk.tool_calls:
-                tool_calls.extend(chunk.tool_calls)
-        
-        if not tool_calls:
-            break  # No more tools, done
-        
-        # Execute and add results
-        results = await self.tool_registry.execute(tool_calls)
-        
-        for result in results:
-            self.context.add_message({
-                "role": "tool",
-                "tool_call_id": result.tool_call_id,
-                "content": result.content
-            })
-```
-
-## Next Steps
-
-<CardGroup cols={2}>
-  <Card title="Handling Results" icon="arrows-rotate" href="/dev/build/agents/tools-functions/tool-context">
-    Format results for natural responses.
-  </Card>
-  <Card title="Streaming" icon="water" href="/dev/build/agents/agent-patterns/streaming">
-    Optimize response latency.
-  </Card>
-</CardGroup>
+<AccordionGroup>
+  <Accordion title="Always use parallel=True">
+    Unless your tools have dependencies on each other, parallel execution is faster.
+  </Accordion>
+  <Accordion title="Check for tool_calls before executing">
+    The LLM doesn't always call tools. Only run the execution code if `tool_calls` is non-empty.
+  </Accordion>
+  <Accordion title="Log tool calls for debugging">
+    Print `tc.name` and `tc.arguments` before execution to debug unexpected behavior.
+  </Accordion>
+</AccordionGroup>

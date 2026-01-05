@@ -82,9 +82,8 @@
               "pages": [
                 "dev/build/agents/tools-functions/overview",
                 "dev/build/agents/tools-functions/defining-tools",
-                "dev/build/agents/tools-functions/tool-registry",
                 "dev/build/agents/tools-functions/executing-tools",
-                "dev/build/agents/tools-functions/tool-context"
+                "dev/build/agents/tools-functions/built-in-tools"
               ]
             },
             {

@@ -1,128 +1,94 @@
 ---
 title: "Defining Tools"
-description: "Create functions that your agent can call during conversations."
+description: "Create functions that your agent can call."
 ---
 
-Tools are Python methods that the LLM can invoke. Use the `@function_tool` decorator to mark a method as a tool. The SDK automatically generates the schema the LLM needs.
+Tools are Python methods marked with `@function_tool`. The SDK automatically generates the schema the LLM needs based on your function's signature and docstring.
 
 ## Basic Tool
 
 ```python
-from smallestai.atoms.agent.tools.decorator import function_tool
+from smallestai.atoms.agent.tools import function_tool
 
 class MyAgent(OutputAgentNode):
     @function_tool()
-    def get_order_status(self, order_id: str) -> dict:
+    def get_order_status(self, order_id: str):
         """Get the current status of an order.
         
         Args:
             order_id: The order ID, e.g. "ORD-12345"
         """
-        # Your implementation
         order = self.db.get_order(order_id)
-        return {
-            "status": order.status,
-            "eta": order.estimated_delivery
-        }
+        return {"status": order.status, "eta": order.eta}
 ```
+
+The LLM sees this as a callable function with a description and typed parameters.
 
 ## How It Works
 
-1. **Decorator**: `@function_tool()` marks the method as callable by the LLM
-2. **Type hints**: Define parameter types for schema generation
-3. **Docstring**: Tells the LLM what the tool does and when to use it
-4. **Return value**: Data the LLM uses to generate a response
-
-The SDK converts this to an OpenAI-compatible tool schema automatically.
+1. **`@function_tool()`** marks the method as a tool
+2. **Type hints** tell the LLM what types to pass
+3. **Docstring** explains when and how to use the tool
+4. **Return value** is sent back to the LLM
 
 ## Docstring Format
 
-Follow Google-style docstrings:
+Use Google-style docstrings. The first line becomes the tool description.
 
 ```python
 @function_tool()
-def search_products(self, query: str, category: str = None) -> list:
+def search_products(self, query: str, category: str = None):
     """Search the product catalog.
     
-    Use this when a customer asks about products, availability, or pricing.
+    Use when a customer asks about products or pricing.
     
     Args:
         query: Search terms, e.g. "wireless headphones"
-        category: Optional category filter, e.g. "electronics"
-    
-    Returns:
-        List of matching products with name, price, and availability.
+        category: Optional filter, e.g. "electronics"
     """
     return self.catalog.search(query, category=category)
 ```
 
-| Component | Purpose |
-|-----------|---------|
+| Part | Purpose |
+|------|---------|
 | First line | Brief description (shown to LLM) |
 | Second paragraph | When to use this tool |
 | Args | Parameter descriptions |
-| Returns | What the tool returns |
 
 ## Parameter Types
 
-The SDK supports these type hints:
-
 ```python
 @function_tool()
-def example_tool(
+def example(
     self,
     text: str,           # String
-    count: int,          # Integer
+    count: int,          # Integer  
     price: float,        # Decimal
     enabled: bool,       # Boolean
-    options: list,       # Array
+    items: list,         # Array
     config: dict,        # Object
     priority: str = "normal"  # Optional with default
-) -> dict:
-    """Tool with various parameter types."""
+):
+    """Example with various types."""
     pass
 ```
 
-## Optional Parameters
+### Enum Parameters
 
-Use `= None` or a default value:
-
-```python
-@function_tool()
-def get_weather(
-    self, 
-    city: str,
-    units: str = "celsius"  # Optional with default
-) -> dict:
-    """Get weather for a city.
-    
-    Args:
-        city: City name, e.g. "San Francisco"
-        units: Temperature units, "celsius" or "fahrenheit"
-    """
-    return self.weather_api.get(city, units=units)
-```
-
-## Enum Parameters
-
-Restrict values using Literal:
+Use `Literal` to restrict values:
 
 ```python
 from typing import Literal
 
 @function_tool()
-def set_priority(
-    self, 
-    ticket_id: str,
-    priority: Literal["low", "medium", "high", "urgent"]
-) -> dict:
+def set_priority(self, ticket_id: str, level: Literal["low", "medium", "high"]):
     """Set ticket priority.
     
     Args:
         ticket_id: Ticket ID
-        priority: Priority level
+        level: Priority level
     """
-    return self.tickets.update_priority(ticket_id, priority)
+    return self.tickets.update(ticket_id, level)
 ```
 
 ## Async Tools
@@ -131,23 +97,47 @@ Tools can be async for I/O operations:
 
 ```python
 @function_tool()
-async def search_database(self, query: str) -> list:
+async def search_database(self, query: str):
     """Search the customer database.
     
     Args:
-        query: Customer name or email to search
+        query: Customer name or email
     """
-    results = await self.db.search_customers(query)
+    results = await self.db.search(query)
     return [{"name": r.name, "email": r.email} for r in results]
+```
+
+## Accessing Session State
+
+Tools are methods on your agent class, so they have access to everything:
+
+```python
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        self.db = Database()
+        self.user_tier = "standard"
+    
+    @function_tool()
+    def get_discount(self, product_id: str):
+        """Get available discount for a product.
+        
+        Args:
+            product_id: Product ID
+        """
+        # Access agent state
+        if self.user_tier == "premium":
+            return {"discount": 20}
+        return {"discount": 0}
 ```
 
 ## Error Handling
 
-Handle errors gracefully:
+Return error info instead of raising exceptions. This lets the LLM respond naturally.
 
 ```python
 @function_tool()
-def get_order(self, order_id: str) -> dict:
+def get_order(self, order_id: str):
     """Get order details.
     
     Args:
@@ -159,75 +149,23 @@ def get_order(self, order_id: str) -> dict:
             return {"error": "Order not found"}
         return order.to_dict()
     except Exception as e:
-        logger.error(f"Failed to get order: {e}")
         return {"error": "Unable to retrieve order"}
 ```
 
-<Tip>
-  Return error info instead of raising exceptions. This lets the LLM respond naturally: "I couldn't find that order."
-</Tip>
+The LLM will say something like "I couldn't find that order" instead of the conversation breaking.
 
-## Tool Naming
+---
 
-| Good | Bad | Why |
-|------|-----|-----|
-| `get_order_status` | `order` | Clear action |
-| `search_products` | `products` | Verb + noun |
-| `create_appointment` | `handle_appointment` | Specific action |
-| `cancel_booking` | `booking_cancel` | Natural English |
+## Tips
 
-## Complete Example
-
-```python
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.tools.decorator import function_tool
-from typing import Literal
-
-class SupportAgent(OutputAgentNode):
-    @function_tool()
-    def get_order_status(self, order_id: str) -> dict:
-        """Get the current status of an order.
-        
-        Args:
-            order_id: Order ID like "ORD-12345"
-        """
-        order = self.db.get_order(order_id)
-        if not order:
-            return {"error": "Order not found"}
-        return {
-            "status": order.status,
-            "eta": order.eta,
-            "items": len(order.items)
-        }
-    
-    @function_tool()
-    def initiate_return(
-        self, 
-        order_id: str,
-        reason: Literal["defective", "wrong_item", "changed_mind"]
-    ) -> dict:
-        """Start a return process for an order.
-        
-        Use this when a customer wants to return an item.
-        
-        Args:
-            order_id: Order ID to return
-            reason: Reason for return
-        """
-        return_id = self.returns.create(order_id, reason)
-        return {
-            "return_id": return_id,
-            "label_url": f"https://returns.acme.com/{return_id}/label"
-        }
-```
-
-## Next Steps
-
-<CardGroup cols={2}>
-  <Card title="Tool Registry" icon="folder-open" href="/dev/build/agents/tools-functions/tool-registry">
-    Discover and manage your tools.
-  </Card>
-  <Card title="Executing Tools" icon="play" href="/dev/build/agents/tools-functions/executing-tools">
-    Handle tool calls in the response loop.
-  </Card>
-</CardGroup>
+<AccordionGroup>
+  <Accordion title="Keep descriptions concise">
+    The LLM reads tool descriptions every turn. Shorter = fewer tokens = faster.
+  </Accordion>
+  <Accordion title="Use verb + noun naming">
+    Good: `get_order_status`, `create_appointment`, `search_products`. Bad: `order`, `handle_booking`.
+  </Accordion>
+  <Accordion title="Guide tool usage in the prompt">
+    Tell the LLM when to use tools: "Use get_order_status when the user asks about an order."
+  </Accordion>
+</AccordionGroup>
