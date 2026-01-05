@@ -1,24 +1,25 @@
-# LLM Configuration Tests
+# LLM Config Tests
 
-This folder contains tests that validate the code examples in the LLM documentation.
+Interactive notebooks to test code examples from the LLM documentation.
 
-## Files
+## Notebooks
 
-| File | Tests |
-|------|-------|
-| `test_llm_config.py` | System prompts, LLM settings, BYOM providers |
+| File | Docs | Description |
+|------|------|-------------|
+| `01_prompts.ipynb` | prompts.mdx | System prompt structures |
+| `02_llm_settings.ipynb` | llm-settings.mdx | Model selection, temperature, streaming |
+| `03_byom.ipynb` | byom.mdx | Custom providers (Groq, Together, Ollama, vLLM) |
 
-## Running Tests
+## Requirements
 
 ```bash
-cd tests/llm_config
-python test_llm_config.py
+pip install openai
 ```
 
-## What's Tested
+## API Keys Needed
 
-1. **System Prompts** - Message structure from `prompts.mdx`
-2. **LLM Basic Config** - OpenAIClient parameters from `llm-settings.mdx`
-3. **Provider Configs** - Groq, Azure, Together from `byom.mdx`
-4. **Local Models** - Ollama, vLLM endpoints
-5. **Streaming** - Async chunk iteration pattern
+| Provider | Env Variable | Get Key |
+|----------|--------------|---------|
+| OpenAI | `OPENAI_API_KEY` | [platform.openai.com](https://platform.openai.com) |
+| Groq | `GROQ_API_KEY` | [console.groq.com](https://console.groq.com) |
+| Together | `TOGETHER_API_KEY` | [together.ai](https://together.ai) |
