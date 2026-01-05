@@ -52,18 +52,23 @@ This is the most common node type. It is a full-featured conversational agent de
 **Use Case**: The "brain" of your bot—Sales Agent, Support Agent, Triage Agent.
 
 ```python
-from smallestai.atoms import OutputAgentNode
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
 
 class MyAgent(OutputAgentNode):
     def __init__(self):
         super().__init__(name="my_agent")
         # Initialize your own LLM client
-        self.llm = OpenAIClient(api_key="...")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
 
-    async def generate_response(self, messages):
+    async def generate_response(self):
         # 1. Call your LLM
         # 2. Yield text chunks (the framework handles buffering and events)
-        async for chunk in self.llm.chat(messages, stream=True):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        async for chunk in response:
             if chunk.content:
                 yield chunk.content
 ```

@@ -208,6 +208,9 @@ class PrequalAgent(OutputAgentNode):
 For complex routing, use an LLM:
 
 ```python
+from smallestai.atoms.agent.nodes import Node
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
 class SmartRouterNode(Node):
     def __init__(self):
         super().__init__(name="smart-router")

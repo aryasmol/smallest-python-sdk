@@ -146,6 +146,10 @@ async def transfer_to_human(self, reason: str):
 Here's how tools integrate with LLM responses:
 
 ```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+from smallestai.atoms.agent.tools import ToolRegistry
+
 class ToolCallingAgent(OutputAgentNode):
     def __init__(self):
         super().__init__()

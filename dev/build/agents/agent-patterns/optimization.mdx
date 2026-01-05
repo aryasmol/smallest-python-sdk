@@ -19,6 +19,9 @@ Smaller models respond faster:
 | Llama-3.1-70B (Groq) | 200-400ms | High | $ |
 
 ```python
+import os
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
 # Fast: Use GPT-4o-mini instead of GPT-4o
 self.llm = OpenAIClient(model="gpt-4o-mini")
 
@@ -176,6 +179,9 @@ def get_order_status(self, order_id: str) -> dict:
 Route simple queries to cheaper models:
 
 ```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
 class TieredAgent(OutputAgentNode):
     def __init__(self):
         super().__init__(name="tiered-agent")

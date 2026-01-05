@@ -87,6 +87,10 @@ results = await registry.execute(tool_calls)
 ## Complete Flow
 
 ```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+from smallestai.atoms.agent.tools import ToolRegistry, function_tool
+
 class MyAgent(OutputAgentNode):
     def __init__(self):
         super().__init__(name="my-agent")

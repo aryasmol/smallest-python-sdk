@@ -59,6 +59,11 @@ class ResilientAgent(OutputAgentNode):
 Switch to a backup provider when your primary hits limits:
 
 ```python
+import os
+from openai import RateLimitError
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
 class FallbackAgent(OutputAgentNode):
     def __init__(self):
         super().__init__(name="fallback-agent")
