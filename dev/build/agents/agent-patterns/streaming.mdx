@@ -51,24 +51,36 @@ async def generate_response(self):
     
     # Handle tools if present
     if tool_calls:
-        yield " Let me check that for you. "
-        
-        results = await self.tool_registry.execute(tool_calls)
-        
-        for result in results:
-            self.context.add_message({
-                "role": "tool",
-                "tool_call_id": result.tool_call_id,
-                "content": result.content
-            })
-        
-        # Stream follow-up response
-        followup = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
+        results = await self.tool_registry.execute(
+            tool_calls=tool_calls, parallel=True
         )
         
-        async for chunk in followup:
+        # Add tool calls and results to context
+        self.context.add_messages([
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.name, "arguments": str(tc.arguments)},
+                    }
+                    for tc in tool_calls
+                ],
+            },
+            *[
+                {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                for tc, result in zip(tool_calls, results)
+            ],
+        ])
+        
+        # Stream follow-up response
+        final_response = await self.llm.chat(
+            messages=self.context.messages, stream=True
+        )
+        
+        async for chunk in final_response:
             if chunk.content:
                 yield chunk.content
 ```

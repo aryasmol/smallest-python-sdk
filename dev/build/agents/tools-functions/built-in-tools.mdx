@@ -122,7 +122,7 @@ class SupportAgent(OutputAgentNode):
                 tool_calls.extend(chunk.tool_calls)
         
         if tool_calls:
-            results = await self.tool_registry.execute(tool_calls=tool_calls)
+            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
             
             self.context.add_messages([
                 {

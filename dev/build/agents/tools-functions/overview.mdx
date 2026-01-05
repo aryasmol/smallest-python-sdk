@@ -83,7 +83,7 @@ class WeatherAgent(OutputAgentNode):
         
         # If LLM requested tools, execute them
         if tool_calls:
-            results = await self.tool_registry.execute(tool_calls=tool_calls)
+            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
             
             # Add results to context
             self.context.add_messages([

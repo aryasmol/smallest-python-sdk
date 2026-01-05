@@ -185,16 +185,27 @@ class ToolAgent(OutputAgentNode):
             if chunk.tool_calls:
                 tool_calls.extend(chunk.tool_calls)
         
-            # Tool execution continues even if interrupted
-            # Results are added to context for next turn
-            results = await self.tool_registry.execute(tool_calls)
+        # Tool execution happens after streaming completes
+        # If interrupted mid-stream, tools may still execute on next turn
+        if tool_calls:
+            results = await self.tool_registry.execute(
+                tool_calls=tool_calls, parallel=True
+            )
             
-            for result in results:
-                self.context.add_message({
-                    "role": "tool",
-                    "tool_call_id": result.tool_call_id,
-                    "content": result.content
-                })
+            self.context.add_messages([
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": str(tc.arguments)}}
+                        for tc in tool_calls
+                    ],
+                },
+                *[
+                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                    for tc, result in zip(tool_calls, results)
+                ],
+            ])
 ```
 
 ---
