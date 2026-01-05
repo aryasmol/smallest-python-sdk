@@ -1,42 +1,92 @@
 ---
 title: "Welcome to Atoms"
-description: "Build production-ready voice AI agents in minutes"
+description: "Build intelligent, real-time voice AI agents in Python"
 ---
 
-# Build Voice AI Agents That Sound Human
+# What is Atoms?
 
-Atoms is a platform for creating intelligent voice agents. You write Python code that defines how your agent thinks. We handle speech recognition, text-to-speech, phone infrastructure, and scaling.
+Atoms is a **Python framework for building voice AI agents** that run on the SmallestAI platform. It provides the primitives for low-latency, stateful voice applications — handling streaming audio, conversation state, interruptions, and tool coordination so you can focus on your agent's logic.
+
+## Why Atoms?
+
+Building production voice AI is hard. You need to handle real-time audio streaming, manage conversation context across turns, let users interrupt mid-sentence, coordinate tool calls, and scale to millions of concurrent calls. Atoms solves all of this.
+
+<AccordionGroup>
+  <Accordion title="Streaming First" icon="bolt">
+    Real-time audio and text streams with sub-300ms latency. Your agent responds while still generating, creating natural conversation flow. No waiting for complete responses.
+  </Accordion>
+  
+  <Accordion title="Automatic Interruptions" icon="hand">
+    When users speak mid-response, playback stops, generation cancels, and your agent handles the new input immediately. This works out of the box — no extra code required.
+  </Accordion>
+  
+  <Accordion title="Composable Nodes" icon="diagram-project">
+    Break complex behaviors into reusable building blocks. A router node can direct traffic to specialist agents. A greeting node can handle welcomes. Mix and match to build sophisticated workflows.
+  </Accordion>
+  
+  <Accordion title="Event-Driven Architecture" icon="share-nodes">
+    A unified event system connects speech recognition, LLM responses, tool calls, and audio playback. Events flow through your agent graph, making it easy to observe and debug behavior.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## The Simplest Agent
+
+Here's a complete voice agent in 15 lines:
 
 ```python
-# This is all it takes to build a voice agent
+import os
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
 class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini", api_key=os.getenv("OPENAI_API_KEY"))
+    
     async def generate_response(self):
-        async for chunk in await self.llm.chat(self.context.messages, stream=True):
+        response = await self.llm.chat(messages=self.context.messages, stream=True)
+        async for chunk in response:
             if chunk.content:
                 yield chunk.content
 ```
 
-Your agent can:
-- **Answer phone calls** with sub-300ms latency
-- **Call tools** like booking systems, CRMs, and databases
-- **Hand off to humans** when needed
-- **Scale to millions of calls** without infrastructure work
+That's it. This agent:
+- **Streams responses** word-by-word for low perceived latency
+- **Handles interruptions** automatically when users speak
+- **Manages conversation history** through `self.context`
+- **Works via phone, web, or API** when deployed
 
 ---
 
 ## How It Works
 
+You write Python code that defines agent behavior. Atoms runs it on infrastructure optimized for real-time voice.
+
 ```
-Your Code          Atoms Platform          Real World
-┌──────────┐      ┌──────────────┐       ┌──────────┐
-│  Agent   │ ───► │  STT → LLM   │ ───►  │  Phone   │
-│  Logic   │      │  → TTS       │       │  Calls   │
-└──────────┘      └──────────────┘       └──────────┘
+┌──────────────────────────────────────────────────────────┐
+│                    Atoms Platform                        │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐            │
+│  │   ASR    │   │  Your    │   │   TTS    │            │
+│  │ (Speech  │──▶│  Agent   │──▶│ (Speech  │            │
+│  │  to Text)│   │  Code    │   │ Synthesis)│            │
+│  └──────────┘   └──────────┘   └──────────┘            │
+│                       │                                  │
+│              ┌────────┴────────┐                        │
+│              ▼                 ▼                        │
+│         ┌────────┐        ┌────────┐                   │
+│         │ Tools  │        │ Phone  │                   │
+│         │ (APIs) │        │ Infra  │                   │
+│         └────────┘        └────────┘                   │
+└──────────────────────────────────────────────────────────┘
 ```
 
-1. **You write the brain** — Python code defining agent behavior
-2. **Atoms handles the body** — Speech, audio, telephony, scaling
-3. **Users talk to your agent** — Via phone, web, or API
+- **ASR**: Lightning-fast speech recognition converts caller audio to text
+- **Your Agent**: Python code that processes input and generates responses  
+- **TTS**: Natural-sounding speech synthesis speaks your responses
+- **Tools**: Your agent can call external APIs mid-conversation
+- **Phone**: Handle inbound calls, make outbound calls, or embed in web apps
 
 ---
 
@@ -48,13 +98,13 @@ Your Code          Atoms Platform          Real World
     icon="terminal"
     href="/intro/getting-started/developer-quickstart"
   >
-    Build your first agent in 5 minutes with Python.
+    Build and run your first agent in 5 minutes with Python.
   </Card>
   <Card 
-    title="No-Code Builder" 
-    icon="mouse-pointer"
-    href="/intro/getting-started/business-quickstart"
+    title="Core Concepts" 
+    icon="book"
+    href="/dev/core-concepts/system-overview"
   >
-    Create agents from the dashboard without code.
+    Understand nodes, events, and the agent lifecycle.
   </Card>
 </CardGroup>
