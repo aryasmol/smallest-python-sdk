@@ -1,52 +1,74 @@
 ---
 title: "Configuration"
 sidebarTitle: "Overview"
-description: "Configure system prompts, LLM settings, and voice parameters."
+description: "Defining the personality and capabilities of your agent."
 ---
 
-Agent configuration determines how your agent thinks, speaks, and responds. This section covers prompts, model selection, and voice settings.
+Configuration is the "blueprint" of your agent. It defines **who** the agent is (Prompt), **how** it sounds (Voice), and **what** brain it uses (LLM).
 
-<Card title="Start Here" icon="play" href="/dev/build/agents/agent-configuration/prompts">
-  Begin with System Prompts to define your agent's personality.
-</Card>
+## How Configuration Works
+
+*   **Static Definition**: You typically define config once during initialization.
+*   **Immutable Core**: While conversation state changes, the core personality (prompt/voice) usually stays constant (though you can update it dynamically if needed).
+*   **Client Abstraction**: The `OutputAgentNode` wraps the LLM client, Transcriber, and Synthesizer into a single easy-to-configure package.
+
+<br />
+
+```
+[Config Blueprint] ──▶ [Agent Instance] ──▶ [Session]
+     (Prompt)
+     (Voice)
+     (Model)
+```
 
 ---
 
-## Pages
+## Configuring the Agent
+
+You pass configuration parameters directly into the `OutputAgentNode` constructor.
+
+```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+class SupportAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(
+            name="support_agent",
+            
+            # 1. The Brain (LLM)
+            llm_client=OpenAIClient(
+                model="gpt-4o",
+                temperature=0.7
+            ),
+            
+            # 2. The Personality (System Prompt)
+            system_prompt="You are a helpful support agent for Acme Corp.",
+            
+            # 3. The Voice (Synthesizer)
+            voice_id="79a123...",                  # Smallest/Cartesia/ElevenLabs ID
+            synthesizer_config={
+                "speed": 1.1,
+                "stability": 0.5
+            }
+        )
+```
+
+---
+
+## Configuration Areas
 
 <CardGroup cols={2}>
-  <Card title="System Prompts" icon="message" href="/dev/build/agents/agent-configuration/prompts">
-    Define personality, behavior rules, and conversation boundaries.
+  <Card title="System Prompt" icon="message-quote" href="/dev/build/agents/agent-configuration/prompts">
+    Crafting the persona and instructions.
   </Card>
   <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
-    Choose models, set temperature, configure streaming.
+    Models, temperature, and tokens.
   </Card>
-  <Card title="Bring Your Own Model" icon="plug" href="/dev/build/agents/agent-configuration/byom">
-    Use Groq, Together.ai, Azure, or local models.
+  <Card title="Voice & Audio" icon="wave-lines" href="/dev/build/agents/agent-configuration/voice-settings">
+    Selecting voices and tuning audio output.
   </Card>
-  <Card title="Voice Settings" icon="volume-high" href="/dev/build/agents/agent-configuration/voice-settings">
-    Select voices, adjust speech rate, add pronunciation rules.
+  <Card title="Bring Your Own Model" icon="server" href="/dev/build/agents/agent-configuration/byom">
+    Using custom LLMs via stored secrets.
   </Card>
 </CardGroup>
-
----
-
-## Configuration Quick Reference
-
-| Setting | Purpose | Common Values |
-|---------|---------|---------------|
-| **Model** | LLM for response generation | `gpt-4o-mini`, `llama-3.1-70b` |
-| **Temperature** | Response randomness | 0.3 (consistent) to 0.7 (creative) |
-| **Max Tokens** | Response length limit | 100–500 for voice |
-| **Base URL** | Custom model endpoint | Groq, Azure, local |
-
----
-
-## When to Configure What
-
-| Use Case | Key Settings |
-|----------|--------------|
-| **Customer support** | Low temperature (0.3), clear rules, tool guidance |
-| **Sales agent** | Higher temperature (0.7), engaging personality |
-| **Low latency** | Groq via BYOM, smaller models |
-| **Cost optimization** | GPT-4o-mini, token limits |

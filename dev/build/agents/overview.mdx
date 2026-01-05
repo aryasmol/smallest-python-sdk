@@ -1,55 +1,48 @@
 ---
 title: "Agents"
 sidebarTitle: "Overview"
-description: "Build real-time voice AI agents."
+description: "The brain of your voice application."
 ---
 
-An agent is a Python class that processes user speech, generates responses with an LLM, and speaks back in real-time.
-
-<Card title="Complete Walkthrough" icon="map" href="/dev/build/agents/building-first-agent/complete-walkthrough">
-  Build a working agent from scratch.
-</Card>
+An **Agent** (`OutputAgentNode`) is the central orchestrator that manages the conversation. It handles the real-time loop of listening, thinking, and speaking.
 
 ---
 
-## Sections
+## Building Your Agent
 
 <CardGroup cols={2}>
   <Card title="Configuration" icon="sliders" href="/dev/build/agents/agent-configuration/overview">
-    System prompts, LLM, BYOM, voice.
+    The blueprint: Prompts, Voice, LLM models.
   </Card>
   <Card title="Tools" icon="wrench" href="/dev/build/agents/tools-functions/overview">
-    Define and execute functions.
+    Give your agent hands: Functions and APIs.
   </Card>
   <Card title="Patterns" icon="diagram-project" href="/dev/build/agents/agent-patterns/overview">
-    Streaming, interrupts, state, multi-agent.
+    Recipes: Streaming, Interruptions, State.
   </Card>
   <Card title="Operations" icon="terminal" href="/dev/build/agents/debugging-testing/overview">
-    Testing, logging, optimization.
+    Production: Testing, Logging, Tuning.
   </Card>
 </CardGroup>
 
 ---
 
-## Agent Lifecycle
+## The Lifecycle
 
-| Stage | Description |
-|-------|-------------|
-| **Connect** | User connects via WebSocket or phone |
-| **Init** | Session created, `start()` called |
-| **Listen** | Platform transcribes speech → `SDKSystemLLMRequestEvent` |
-| **Process** | `generate_response()` yields text chunks |
-| **Speak** | Platform converts text → audio |
-| **Loop** | Repeat until session ends |
+| Stage | Trigger | Action |
+|-------|---------|--------|
+| **Connect** | User joins | Session spawns, Agent initializes. |
+| **Listen** | User speaks | Speech transcribed to text (`LLMRequest`). |
+| **Think** | Silence / End | Agent sends context to LLM. |
+| **Speak** | Tokens arrive | Text converted to audio (TTS) and streamed. |
 
 ---
 
-## What You Handle vs Platform
+## Responsibilities
 
-| You | Platform |
-|-----|----------|
-| Agent logic | Audio streaming |
-| System prompts | Speech-to-text |
-| Tool definitions | Text-to-speech |
-| Business rules | Interruption detection |
-| Conversation flow | Telephony |
+| You Control | We Handle |
+|-------------|-----------|
+| System Prompt | User Interruption Handling |
+| Tool Logic | Voice Activity Detection (VAD) |
+| Business Rules | Low-Latency Streaming |
+| LLM Selection | Telephony / WebSocket I/O |

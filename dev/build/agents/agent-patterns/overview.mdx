@@ -1,49 +1,41 @@
 ---
-title: "Patterns"
+title: "Agent Patterns"
 sidebarTitle: "Overview"
-description: "Production patterns for handling real-world conversation complexity."
+description: "Architectural recipes for complex agents."
 ---
 
-These patterns address challenges you'll encounter in production: handling interruptions, managing state, streaming responses, and coordinating multiple agents.
+Building a robust voice agent often requires managing conversational state, handling interruptions, or coordinating multiple sub-agents.
 
-<Card title="Start Here" icon="play" href="/dev/build/agents/agent-patterns/streaming">
-  Begin with Streaming to reduce response latency.
-</Card>
+## Common Challenges
+
+*   **State**: Remembering what the user said 5 minutes ago vs. just now.
+*   **Interruptions**: Handling users who "barge in" while the agent is speaking.
+*   **Orchestration**: Knowing when to transfer the user from a Generalist Bot to a Specialist Bot.
+
+<br />
+
+```
+[Generalist] ──(Need Help?)──▶ [Support Specialist]
+     │                                │
+     ▼                                ▼
+[Sales Specialist] ◀──(Looking to buy?)
+```
 
 ---
 
-## Pages
+## Key Patterns
 
 <CardGroup cols={2}>
+  <Card title="State Management" icon="memory" href="/dev/build/agents/agent-patterns/state-management">
+    Using `session.context` to store data.
+  </Card>
+  <Card title="Interruptions" icon="hand" href="/dev/build/agents/agent-patterns/interruption-handling">
+    Handling barge-ins gracefully.
+  </Card>
+  <Card title="Multi-Agent" icon="people-arrows" href="/dev/build/agents/agent-patterns/multi-agent-orchestration">
+    Routing users between specialized nodes.
+  </Card>
   <Card title="Streaming" icon="water" href="/dev/build/agents/agent-patterns/streaming">
-    Stream responses for minimal latency.
-  </Card>
-  <Card title="Interruption Handling" icon="hand" href="/dev/build/agents/agent-patterns/interruption-handling">
-    Respond gracefully when users barge in.
-  </Card>
-  <Card title="State Management" icon="database" href="/dev/build/agents/agent-patterns/state-management">
-    Track data across conversation turns.
-  </Card>
-  <Card title="Multi-Agent" icon="users" href="/dev/build/agents/agent-patterns/multi-agent-orchestration">
-    Route to specialists, transfer calls.
-  </Card>
-  <Card title="Conversation Flows" icon="diagram-project" href="/dev/build/agents/agent-patterns/conversation-flow-design">
-    State machines, branching, data collection.
-  </Card>
-  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/agent-patterns/optimization">
-    Reduce latency, tokens, and costs.
+    Optimizing latency and chunking.
   </Card>
 </CardGroup>
-
----
-
-## Choosing a Pattern
-
-| Challenge | Pattern | Key Technique |
-|-----------|---------|---------------|
-| Slow response times | Streaming | Word-by-word output |
-| Users talk over agent | Interruption Handling | Acknowledge and yield |
-| Need to track collected data | State Management | Instance variables |
-| Domain-specific specialists | Multi-Agent | Router with handoff |
-| Structured data collection | Conversation Flows | State machine |
-| High costs or latency | Optimization | Smaller models, trimming |
