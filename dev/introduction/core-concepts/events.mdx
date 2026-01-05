@@ -7,6 +7,17 @@ description: "The lifeblood of an Atoms application."
 
 ---
 
+## Flow
+
+Understanding how events move is key to understanding Atoms:
+
+1.  **Transport Layer**: Receives WebSocket message → Converts to `SDKEvent`.
+2.  **Session**: Routes event to Root Nodes.
+3.  **Nodes**: Process event → Emit new events to Children.
+4.  **Sink**: Catches output events → Converts to WebSocket message → Sends to Client.
+
+---
+
 ## Structure
 
 All events inherit from `SDKEvent`, which is a Pydantic model (`TypedModel`). This ensures type safety and easy serialization.
@@ -33,15 +44,6 @@ class SDKEvent(TypedModel):
 <Info>
   See the full event definitions in the [Reference](#event-reference) section below.
 </Info>
-
----
-
-## Flow
-
-1.  **Transport Layer**: Receives WebSocket message → Converts to `SDKEvent`.
-2.  **Session**: Routes event to Root Nodes.
-3.  **Nodes**: Process event → Emit new events to Children.
-4.  **Sink**: Catches output events → Converts to WebSocket message → Sends to Client.
 
 ---
 
