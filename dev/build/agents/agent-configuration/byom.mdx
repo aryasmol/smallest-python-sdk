@@ -8,7 +8,7 @@ For privacy, cost control, or specialized models, you can run LLMs locally or on
 
 ## Requirements
 
-Your model server must provide:
+Your model server must implement the [OpenAI Chat Completions API](https://platform.openai.com/docs/api-reference/chat):
 
 | Feature | Required | Notes |
 |---------|----------|-------|
@@ -18,7 +18,7 @@ Your model server must provide:
 
 ## Custom Endpoints
 
-Any server that implements the OpenAI chat completions API will work. Your endpoint must follow this format: `{base_url}/chat/completions`.
+Here's the pattern for connecting to any custom model server:
 
 ```python
 import os
