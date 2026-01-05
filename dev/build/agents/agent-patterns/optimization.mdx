@@ -308,6 +308,22 @@ class InstrumentedAgent(OutputAgentNode):
         logger.info(f"Total response time: {total_time*1000:.0f}ms, chunks: {chunks}")
 ```
 
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Measure before optimizing">
+    Track time-to-first-chunk. You can't improve what you don't measure.
+  </Accordion>
+  <Accordion title="Start with the model">
+    Switching from GPT-4o to GPT-4o-mini or Groq often cuts latency 50-70%.
+  </Accordion>
+  <Accordion title="Guide conciseness in the prompt">
+    "Keep responses under 2 sentences" is more effective than max_tokens alone.
+  </Accordion>
+</AccordionGroup>
+
 ## Next Steps
 
 <CardGroup cols={2}>

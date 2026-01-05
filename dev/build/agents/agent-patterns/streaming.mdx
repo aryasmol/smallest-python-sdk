@@ -165,7 +165,8 @@ async def generate_response(self):
 
 ## Streaming Best Practices
 
-<Accordion title="Do's and Don'ts">
+<AccordionGroup>
+  <Accordion title="Do's and Don'ts">
 
 **Do:**
 - Always set `stream=True` for LLM calls
@@ -178,7 +179,8 @@ async def generate_response(self):
 - Leave users in silence for more than 2 seconds
 - Yield empty strings or whitespace-only chunks
 
-</Accordion>
+  </Accordion>
+</AccordionGroup>
 
 ## Measuring Stream Performance
 
@@ -209,10 +211,10 @@ async def generate_response(self):
 ## Next Steps
 
 <CardGroup cols={2}>
-  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/operations/optimization">
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/agent-patterns/optimization">
     Reduce latency across the entire pipeline.
   </Card>
-  <Card title="Interruptions" icon="hand" href="/dev/build/agents/patterns/interruption-handling">
+  <Card title="Interruptions" icon="hand" href="/dev/build/agents/agent-patterns/interruption-handling">
     Handle user barge-ins during streaming.
   </Card>
 </CardGroup>

@@ -197,14 +197,21 @@ class ToolAgent(OutputAgentNode):
                 })
 ```
 
-## Best Practices
+---
 
-| Practice | Description |
-|----------|-------------|
-| Keep responses short | Shorter responses have less to interrupt |
-| Checkpoint progress | Track where you are in multi-part explanations |
-| Clear pending state | Reset in-progress work on interrupt |
-| Acknowledge interruptions | Briefly acknowledge before pivoting |
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Keep responses short">
+    Shorter responses have less to interrupt. Aim for 2-3 sentences max.
+  </Accordion>
+  <Accordion title="Checkpoint multi-part explanations">
+    Track where you are so users can say "continue" to resume after interrupting.
+  </Accordion>
+  <Accordion title="Acknowledge before pivoting">
+    When interrupted, briefly acknowledge before switching topics: "Sure, what did you need?"
+  </Accordion>
+</AccordionGroup>
 
 ## Next Steps
 

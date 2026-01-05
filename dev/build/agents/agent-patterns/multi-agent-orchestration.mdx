@@ -282,6 +282,22 @@ class LoggingRouterNode(Node):
         await self.send_event(event)
 ```
 
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Start with keyword routing">
+    Simple keyword matching covers most cases. Add LLM routing only if needed.
+  </Accordion>
+  <Accordion title="Pass context on handoff">
+    Include what the previous agent learned so users don't repeat themselves.
+  </Accordion>
+  <Accordion title="Always have a fallback">
+    Route to a general agent if no specialist matches. Never leave users hanging.
+  </Accordion>
+</AccordionGroup>
+
 ## Next Steps
 
 <CardGroup cols={2}>

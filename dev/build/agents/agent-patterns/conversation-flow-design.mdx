@@ -254,6 +254,22 @@ async def generate_response(self):
     # Normal flow...
 ```
 
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Use enums for state">
+    Explicit states prevent bugs. You always know exactly where in the flow you are.
+  </Accordion>
+  <Accordion title="Handle confusion gracefully">
+    Detect words like "help", "confused", "start over" and offer a reset.
+  </Accordion>
+  <Accordion title="Confirm destructive actions">
+    Always ask "are you sure?" before deleting, cancelling, or changing important data.
+  </Accordion>
+</AccordionGroup>
+
 ## Next Steps
 
 <CardGroup cols={2}>

@@ -241,6 +241,22 @@ class ValidationAgent(OutputAgentNode):
         return {"success": True, "data": self.data}
 ```
 
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Use instance variables for session state">
+    The simplest and most reliable approach. Each session gets its own agent instance.
+  </Accordion>
+  <Accordion title="Access initial_variables in start()">
+    Session context is available in the init_event. Store what you need as instance variables.
+  </Accordion>
+  <Accordion title="Validate before proceeding">
+    Build tools that check required fields are present before taking action.
+  </Accordion>
+</AccordionGroup>
+
 ## Next Steps
 
 <CardGroup cols={2}>
