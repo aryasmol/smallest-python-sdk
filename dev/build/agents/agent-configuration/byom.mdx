@@ -1,6 +1,6 @@
 ---
 title: "Bring Your Own Model"
-sidebarTitle: "BYOM"
+sidebarTitle: "Bring Your Own Model"
 description: "Run models on your own infrastructure."
 ---
 
@@ -18,7 +18,7 @@ Your model server must provide:
 
 ## Custom Endpoints
 
-Any server that implements the OpenAI API format will work:
+Any server that implements the OpenAI chat completions API will work. Your endpoint must follow this format: `{base_url}/chat/completions`.
 
 ```python
 import os
