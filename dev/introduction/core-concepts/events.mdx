@@ -41,57 +41,6 @@ class SDKEvent(TypedModel):
 | `SDKSystemUserJoinedEvent` | Triggered when a client connects. |
 | `SDKAgentEndCallEvent` | Signal to end the session. |
 
-<Info>
-  See the full event definitions in the [Reference](#event-reference) section below.
-</Info>
-
----
-
-## Event Reference
-
-### System Events
-
-These events are **sent to your agent** by the platform.
-
-<AccordionGroup>
-  <Accordion title="SDKSystemInitEvent" icon="play">
-    **Triggered:** When a session starts.
-    **Contains:** `session_context`, `conversation_type`.
-  </Accordion>
-  <Accordion title="SDKSystemUserJoinedEvent" icon="user-plus">
-    **Triggered:** When the user connects to the conversation.
-  </Accordion>
-  <Accordion title="SDKSystemLLMRequestEvent" icon="comment">
-    **Triggered:** When the user sends a message (speech transcribed to text).
-    **Contains:** `content` (the text).
-  </Accordion>
-  <Accordion title="SDKSystemControlInterruptEvent" icon="hand">
-    **Triggered:** When the user interrupts (barge-in detected).
-  </Accordion>
-  <Accordion title="SDKSystemControlEndEvent" icon="stop">
-    **Triggered:** When the session should end.
-  </Accordion>
-</AccordionGroup>
-
-### Agent Events
-
-These events are **sent by your agent** to the platform.
-
-<AccordionGroup>
-  <Accordion title="SDKAgentReadyEvent" icon="check">
-    **Purpose:** Signal that your agent is ready to receive events.
-  </Accordion>
-  <Accordion title="SDKAgentSpeakEvent" icon="volume-high">
-    **Purpose:** Immediately speak text (non-streaming).
-  </Accordion>
-  <Accordion title="SDKAgentLLMResponseChunkEvent" icon="text">
-    **Purpose:** Stream a chunk of the agent's response.
-  </Accordion>
-  <Accordion title="SDKAgentEndCallEvent" icon="phone-slash">
-    **Purpose:** Programmatically end the call.
-  </Accordion>
-</AccordionGroup>
-
 ---
 
 ## Custom Events
@@ -148,3 +97,40 @@ While standard system events handle core mechanics like text and audio, you ofte
     ```
   </Step>
 </Steps>
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Enforce type safety (Pydantic)" icon="shield-check">
+    Because every event is a Pydantic model, you can trust `event.content` exists if `isinstance` checks pass.
+    
+    ```python
+    # Bad: Accessing dict keys blindly
+    if event.get("type") == "message":
+        print(event["content"])
+        
+    # Good: Using the model
+    if isinstance(event, SDKSystemLLMRequestEvent):
+        print(event.content)  # IDE autocompletes this!
+    ```
+  </Accordion>
+
+  <Accordion title="Don't break the chain" icon="link-slash">
+    If your node receives an event it doesn't understand, it **must** still pass it on. If you forget `send_event()`, the stream dies at your node.
+    
+    ```python
+    async def process_event(self, event):
+        if isinstance(event, MyType):
+            await handle(event)
+        
+        # ALWAYS do this
+        await self.send_event(event)
+    ```
+  </Accordion>
+
+  <Accordion title="Use unique event types" icon="fingerprint">
+    When defining custom events, use a namespaced type string like `myapp.order.created` to avoid collisions with future system events.
+  </Accordion>
+</AccordionGroup>
