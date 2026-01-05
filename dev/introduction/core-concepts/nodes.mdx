@@ -103,53 +103,46 @@ class MyAgent(OutputAgentNode):
 
 ## Custom Node Examples
 
-<Tabs>
-  <Tab title="Logger">
-    Logs every event for debugging.
+<CodeGroup>
+  ```python Logger
+  """Logs every event for debugging."""
+  from loguru import logger
+  from smallestai.atoms.agent.nodes import Node
 
-    ```python
-    from loguru import logger
-    from smallestai.atoms.agent.nodes import Node
+  class LoggerNode(Node):
+      async def process_event(self, event):
+          # Log the event
+          logger.info(f"[{event.type}] {event}")
+          
+          # Pass it on
+          await self.send_event(event)
+  ```
 
-    class LoggerNode(Node):
-        async def process_event(self, event):
-            # Log the event
-            logger.info(f"[{event.type}] {event}")
-            
-            # Pass it on
-            await self.send_event(event)
-    ```
-  </Tab>
-  <Tab title="Filter">
-    Only lets specific events pass through.
+  ```python Filter
+  """Only lets specific events pass through."""
+  class FilterNode(Node):
+      def __init__(self, allowed_types):
+          super().__init__(name="filter")
+          self.allowed_types = allowed_types
+      
+      async def process_event(self, event):
+          # Only send if allowed
+          if event.type in self.allowed_types:
+              await self.send_event(event)
+  ```
 
-    ```python
-    class FilterNode(Node):
-        def __init__(self, allowed_types):
-            super().__init__(name="filter")
-            self.allowed_types = allowed_types
-        
-        async def process_event(self, event):
-            # Only send if allowed
-            if event.type in self.allowed_types:
-                await self.send_event(event)
-    ```
-  </Tab>
-  <Tab title="Counter">
-    Counts events (e.g., conversation turns).
-
-    ```python
-    class TurnCounter(Node):
-        def __init__(self):
-            super().__init__(name="counter")
-            self.count = 0
-        
-        async def process_event(self, event):
-            self.count += 1
-            await self.send_event(event)
-    ```
-  </Tab>
-</Tabs>
+  ```python Counter
+  """Counts events (e.g., conversation turns)."""
+  class TurnCounter(Node):
+      def __init__(self):
+          super().__init__(name="counter")
+          self.count = 0
+      
+      async def process_event(self, event):
+          self.count += 1
+          await self.send_event(event)
+  ```
+</CodeGroup>
 
 ---
 

@@ -60,65 +60,45 @@ async def setup(session: AgentSession):
 
 ## Graph Patterns
 
-<Tabs>
-  <Tab title="Linear">
-    The simplest pattern—events flow sequentially.
-    
-    ```
-    [Root] → [A] → [B] → [C] → [Sink]
-    ```
+<CodeGroup>
+  ```python Linear
+  # [Root] → [A] → [B] → [C] → [Sink]
+  # The simplest pattern—events flow sequentially.
 
-    ```python
-    session.add_edge(node_a, node_b)
-    session.add_edge(node_b, node_c)
-    ```
-  </Tab>
-  
-  <Tab title="Fork (Branching)">
-    Events are **copied** to multiple children. Useful for routing.
-    
-    ```
-    [Root] → [Router] ─┬→ [Sales] → [Sink]
-                       └→ [Support] → [Sink]
-    ```
-    
-    ```python
-    session.add_edge(router, sales_agent)
-    session.add_edge(router, support_agent)
-    ```
-  </Tab>
-  
-  <Tab title="Join (Merging)">
-    Multiple streams merge into one. Useful for aggregation.
-    
-    ```
-    [Sales] ───┐
-               ├→ [Aggregator] → [Sink]
-    [Support] ─┘
-    ```
-    
-    ```python
-    session.add_edge(sales_agent, aggregator)
-    session.add_edge(support_agent, aggregator)
-    ```
-  </Tab>
-  
-  <Tab title="Diamond">
-    Parallel processing with a final merge.
-    
-    ```
-    [Root] → [Splitter] ─┬→ [A] ─┐
-                         └→ [B] ─┴→ [Merger] → [Sink]
-    ```
+  session.add_edge(node_a, node_b)
+  session.add_edge(node_b, node_c)
+  ```
 
-    ```python
-    session.add_edge(splitter, path_a)
-    session.add_edge(splitter, path_b)
-    session.add_edge(path_a, merger)
-    session.add_edge(path_b, merger)
-    ```
-  </Tab>
-</Tabs>
+  ```python Fork (Branching)
+  # [Root] → [Router] ─┬→ [Sales] → [Sink]
+  #                    └→ [Support] → [Sink]
+  # Events are copied to multiple children.
+
+  session.add_edge(router, sales_agent)
+  session.add_edge(router, support_agent)
+  ```
+
+  ```python Join (Merging)
+  # [Sales] ───┐
+  #            ├→ [Aggregator] → [Sink]
+  # [Support] ─┘
+  # Multiple streams merge into one.
+
+  session.add_edge(sales_agent, aggregator)
+  session.add_edge(support_agent, aggregator)
+  ```
+
+  ```python Diamond
+  # [Root] → [Splitter] ─┬→ [A] ─┐
+  #                      └→ [B] ─┴→ [Merger] → [Sink]
+  # Parallel processing with a final merge.
+
+  session.add_edge(splitter, path_a)
+  session.add_edge(splitter, path_b)
+  session.add_edge(path_a, merger)
+  session.add_edge(path_b, merger)
+  ```
+</CodeGroup>
 
 ---
 
