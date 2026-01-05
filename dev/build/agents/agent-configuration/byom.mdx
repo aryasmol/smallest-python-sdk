@@ -1,46 +1,26 @@
 ---
-title: "Bring Your Own Model (BYOM)"
-description: "Use any LLM provider with the Atoms SDK."
+title: "Local & Custom Models"
+sidebarTitle: "BYOM"
+description: "Run models on your own infrastructure."
 ---
 
-The Atoms SDK supports any OpenAI-compatible LLM. This means you can use Groq, Together.ai, Anthropic (via proxy), local models like Ollama, or any custom endpoint.
+For privacy, cost control, or specialized models, you can run LLMs locally or on your own servers. The Atoms SDK works with any OpenAI-compatible endpoint.
 
-## How It Works
+## Requirements
 
-The `OpenAIClient` accepts a `base_url` parameter that redirects API calls to any compatible endpoint:
+Your model server must provide:
 
-```python
-from smallestai.atoms.agent.clients.openai import OpenAIClient
+| Feature | Required | Notes |
+|---------|----------|-------|
+| `/chat/completions` endpoint | Yes | Standard OpenAI chat format |
+| Streaming support | Yes | `stream=True` must work |
+| Tool calling | For tools | OpenAI-format function calling |
 
-# Default: OpenAI
-llm = OpenAIClient(model="gpt-4o-mini")
+## Ollama
 
-# Custom provider: Groq
-llm = OpenAIClient(
-    model="llama-3.1-70b-versatile",
-    base_url="https://api.groq.com/openai/v1",
-    api_key=os.getenv("GROQ_API_KEY")
-)
-```
+[Ollama](https://ollama.com) is the easiest way to run models locally. It handles model downloads and serving automatically.
 
-## Supported Providers
-
-Any provider with an OpenAI-compatible API works:
-
-| Provider | Base URL | Models |
-|----------|----------|--------|
-| [OpenAI](https://platform.openai.com) | (default) | gpt-4o, gpt-4o-mini, gpt-3.5-turbo |
-| [Groq](https://console.groq.com) | `https://api.groq.com/openai/v1` | llama-3.1-70b, llama-3.1-8b, mixtral |
-| [Together.ai](https://together.ai) | `https://api.together.xyz/v1` | llama-3, mistral, qwen |
-| [Fireworks](https://fireworks.ai) | `https://api.fireworks.ai/inference/v1` | llama-3, mixtral |
-| [Anyscale](https://anyscale.com) | `https://api.endpoints.anyscale.com/v1` | llama-3, mistral |
-| [OpenRouter](https://openrouter.ai) | `https://openrouter.ai/api/v1` | Multiple providers |
-
-## Local Models
-
-Run models locally with zero cloud dependency:
-
-### Ollama
+### Setup
 
 ```bash
 # Install Ollama
@@ -53,14 +33,28 @@ ollama pull llama3
 ollama serve
 ```
 
+### Usage
+
 ```python
-llm = OpenAIClient(
+import os
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+self.llm = OpenAIClient(
     model="llama3",
-    base_url="http://localhost:11434/v1"
+    base_url="http://localhost:11434/v1",
+    api_key="ollama"  # Ollama doesn't require a real key
 )
 ```
 
-### vLLM
+<Tip>
+  Ollama is great for development and testing. For production, consider vLLM for better throughput.
+</Tip>
+
+## vLLM
+
+[vLLM](https://github.com/vllm-project/vllm) is a high-performance inference server optimized for production workloads.
+
+### Setup
 
 ```bash
 # Install vLLM
@@ -72,97 +66,73 @@ python -m vllm.entrypoints.openai.api_server \
     --port 8000
 ```
 
+### Usage
+
 ```python
-llm = OpenAIClient(
+self.llm = OpenAIClient(
     model="meta-llama/Llama-3-8B-Instruct",
-    base_url="http://localhost:8000/v1"
+    base_url="http://localhost:8000/v1",
+    api_key="vllm"  # vLLM doesn't require a real key
 )
 ```
 
-### LM Studio
+## LM Studio
 
-1. Download [LM Studio](https://lmstudio.ai/)
-2. Load a model
-3. Start the local server (Settings → Local Server)
+[LM Studio](https://lmstudio.ai/) provides a desktop UI for running models locally.
+
+### Setup
+
+1. Download LM Studio from [lmstudio.ai](https://lmstudio.ai/)
+2. Load a model from the built-in model browser
+3. Go to Settings → Local Server and start the server
+
+### Usage
 
 ```python
-llm = OpenAIClient(
-    model="local-model",
-    base_url="http://localhost:1234/v1"
+self.llm = OpenAIClient(
+    model="local-model",  # The model name shown in LM Studio
+    base_url="http://localhost:1234/v1",
+    api_key="lmstudio"
 )
 ```
 
-## Provider-Specific Examples
+## Custom Endpoints
 
-### Groq (Ultra-Low Latency)
-
-Groq offers the fastest inference for open-source models:
+Any server that implements the OpenAI chat completions API will work:
 
 ```python
-import os
+self.llm = OpenAIClient(
+    model="your-model-name",
+    base_url="https://your-server.example.com/v1",
+    api_key=os.getenv("YOUR_API_KEY")
+)
+```
+
+## Fallback Strategy
+
+Combine local and cloud for reliability:
+
+```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 
-class FastAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(name="fast-agent")
-        
-        self.llm = OpenAIClient(
-            model="llama-3.1-70b-versatile",
-            base_url="https://api.groq.com/openai/v1",
-            api_key=os.getenv("GROQ_API_KEY"),
-            temperature=0.5,
-            max_tokens=200
-        )
-```
-
-### Together.ai (Wide Model Selection)
-
-```python
-self.llm = OpenAIClient(
-    model="meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
-    base_url="https://api.together.xyz/v1",
-    api_key=os.getenv("TOGETHER_API_KEY")
-)
-```
-
-### Azure OpenAI
-
-Azure uses a different URL format:
-
-```python
-self.llm = OpenAIClient(
-    model="gpt-4",  # Your deployment name
-    base_url="https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
-    api_key=os.getenv("AZURE_OPENAI_API_KEY")
-)
-```
-
-<Note>
-  Azure OpenAI requires the `api-version` query parameter. You may need to append `?api-version=2024-02-15-preview` to your base URL.
-</Note>
-
-## Fallback Strategies
-
-Combine providers for reliability:
-
-```python
 class ResilientAgent(OutputAgentNode):
     def __init__(self):
         super().__init__(name="resilient-agent")
         
-        # Primary: Fast but may have rate limits
-        self.primary_llm = OpenAIClient(
-            model="llama-3.1-70b-versatile",
-            base_url="https://api.groq.com/openai/v1",
-            api_key=os.getenv("GROQ_API_KEY")
+        # Primary: Local model (fast, no cost)
+        self.primary = OpenAIClient(
+            model="llama3",
+            base_url="http://localhost:11434/v1",
+            api_key="ollama"
         )
         
-        # Fallback: Reliable but slower
-        self.fallback_llm = OpenAIClient(model="gpt-4o-mini")
+        # Fallback: Cloud (reliable)
+        self.fallback = OpenAIClient(model="gpt-4o-mini")
 
     async def generate_response(self):
         try:
-            response = await self.primary_llm.chat(
+            response = await self.primary.chat(
                 messages=self.context.messages,
                 stream=True
             )
@@ -171,9 +141,9 @@ class ResilientAgent(OutputAgentNode):
                     yield chunk.content
                     
         except Exception as e:
-            logger.warning(f"Primary LLM failed: {e}, using fallback")
+            logger.warning(f"Local model failed: {e}, using fallback")
             
-            response = await self.fallback_llm.chat(
+            response = await self.fallback.chat(
                 messages=self.context.messages,
                 stream=True
             )
@@ -182,34 +152,11 @@ class ResilientAgent(OutputAgentNode):
                     yield chunk.content
 ```
 
-## Requirements for Compatibility
-
-Your LLM endpoint must support:
-
-| Feature | Required | Notes |
-|---------|----------|-------|
-| `/chat/completions` | Yes | Standard OpenAI endpoint |
-| Streaming | Yes | `stream=True` must work |
-| Tool calling | For tools | OpenAI-format function calling |
-| JSON response format | Optional | For structured output |
-
 ## Troubleshooting
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Connection refused | Server not running | Start your local server |
-| 401 Unauthorized | Bad API key | Check env var name and value |
-| Model not found | Wrong model name | Check provider's model list |
-| No streaming | Provider doesn't support | Switch to a compatible provider |
-| Tool calls ignored | Provider doesn't support tools | Use OpenAI or Groq |
-
-## Next Steps
-
-<CardGroup cols={2}>
-  <Card title="LLM Settings" icon="sliders" href="/dev/build/agents/agent-configuration/llm-settings">
-    Configure temperature, max tokens, and more.
-  </Card>
-  <Card title="Complete Walkthrough" icon="rocket" href="/dev/build/agents/building-first-agent/complete-walkthrough">
-    Build your first agent with BYOM.
-  </Card>
-</CardGroup>
+| Connection refused | Server not running | Start Ollama/vLLM server |
+| Model not found | Wrong model name | Check `ollama list` or server logs |
+| No streaming | Server config issue | Ensure streaming is enabled |
+| Tool calls ignored | Model doesn't support tools | Use a larger model or cloud fallback |

@@ -109,6 +109,8 @@ with receipt. Electronics have a 14-day window."
 
 ### Keep It Concise
 
+The system prompt is sent with every LLM call. Verbose prompts waste tokens and increase latency.
+
 ```python
 # Verbose (wastes tokens every turn)
 """You are an extremely helpful and friendly customer service representative 
@@ -139,55 +141,38 @@ customers while maintaining the highest standards of professionalism..."""
 
 ## Dynamic Prompts
 
-Modify prompts based on context:
+Sometimes you need different prompts based on context—who the user is, what phase of the conversation you're in, or which specialized agent is handling the request.
+
+This is especially useful in **multi-agent systems** where a router sends users to different specialists, or when you need to **personalize** based on user data from your CRM or database.
 
 ```python
 class MyAgent(OutputAgentNode):
     async def start(self, init_event, task_manager):
         await super().start(init_event, task_manager)
         
-        # Get customer tier from initial variables
+        # Get customer tier from initial variables (passed at session start)
         ctx = init_event.session_context
         tier = ctx.initial_variables.get("tier", "standard")
+        name = ctx.initial_variables.get("customer_name", "")
         
-        # Customize prompt
-        base_prompt = "You are a support agent for Acme."
+        # Customize prompt based on context
+        base = "You are a support agent for Acme."
         
         if tier == "premium":
             self.context.add_message({
                 "role": "system",
-                "content": f"{base_prompt} This is a premium customer. "
+                "content": f"{base} This is a premium customer ({name}). "
                           "Prioritize their requests and offer expedited solutions."
             })
         else:
             self.context.add_message({
                 "role": "system",
-                "content": base_prompt
+                "content": f"{base} Greet the customer and ask how you can help."
             })
 ```
 
-## Testing Prompts
-
-Test prompts locally before deploying:
-
-```bash
-smallestai agent chat
-```
-
-Try edge cases:
-- What if the user asks about competitors?
-- What if they ask something off-topic?
-- What if they get frustrated?
-
-Iterate until behavior matches expectations.
-
-## Next Steps
-
-<CardGroup cols={2}>
-  <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
-    Configure model, temperature, and response parameters.
-  </Card>
-  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools/overview">
-    Add capabilities referenced in your prompts.
-  </Card>
-</CardGroup>
+**Common use cases for dynamic prompts:**
+- **User tier**: Different service levels for premium vs standard customers
+- **Multi-agent routing**: Specialists get context about why the user was routed to them
+- **Conversation phase**: Initial greeting vs mid-conversation vs wrap-up
+- **A/B testing**: Test different prompt variations in production

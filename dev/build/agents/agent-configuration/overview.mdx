@@ -4,7 +4,9 @@ sidebarTitle: "Overview"
 description: "Setting up the brain of your agent."
 ---
 
-The **LLM** is the brain of your agent. It determines how your agent thinks, responds, and follows instructions.
+The **LLM** (Large Language Model) is the brain of your agent. It takes in conversation context—system prompts, user messages, and tool results—and generates intelligent responses.
+
+The Atoms SDK provides a unified client (`OpenAIClient`) that works with any OpenAI-compatible API. This means you can swap between providers (OpenAI, Groq, Together, Fireworks, Azure) by changing a URL, without modifying your agent logic.
 
 ## Getting Started
 
@@ -33,43 +35,27 @@ class MyAgent(OutputAgentNode):
         })
     
     async def generate_response(self):
-        # Call the LLM with streaming
+        # Call the LLM with streaming enabled
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True
         )
         
-        # Yield chunks as they arrive
+        # Yield chunks as they arrive (required for low-latency voice)
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
 ```
 
-That's it! Your agent now has a brain.
+The key components:
+- **`OpenAIClient`**: The unified LLM client that handles API communication
+- **`self.context`**: Automatically managed conversation history
+- **`stream=True`**: Essential for voice agents—sends text to TTS as it's generated
 
----
+## What's Next
 
-## Key Concepts
-
-| Concept | What It Does |
-|---------|--------------|
-| **Model** | The LLM powering responses (e.g., `gpt-4o-mini`, `llama-3.1`) |
-| **Temperature** | Controls creativity (0 = deterministic, 1 = creative) |
-| **System Prompt** | Defines the agent's personality via `self.context.add_message()` |
-| **Streaming** | `stream=True` sends chunks as they're generated (required for voice) |
-
----
-
-## Sections
-
-<CardGroup cols={2}>
-  <Card title="LLM Settings" icon="sliders" href="/dev/build/agents/agent-configuration/llm-settings">
-    Models, temperature, and streaming setup.
-  </Card>
-  <Card title="System Prompts" icon="message-quote" href="/dev/build/agents/agent-configuration/prompts">
-    Crafting the persona and instructions.
-  </Card>
-  <Card title="Bring Your Own Model" icon="server" href="/dev/build/agents/agent-configuration/byom">
-    Using Groq, Together, Ollama, or custom endpoints.
-  </Card>
-</CardGroup>
+| Page | What You'll Learn |
+|------|-------------------|
+| [LLM Settings](/dev/build/agents/agent-configuration/llm-settings) | Model selection, temperature, streaming, and using different providers |
+| [System Prompts](/dev/build/agents/agent-configuration/prompts) | Crafting effective prompts that define your agent's personality |
+| [Local Models](/dev/build/agents/agent-configuration/byom) | Running Ollama, vLLM, or custom model servers on your own infrastructure |
