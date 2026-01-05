@@ -1,10 +1,10 @@
 ---
-title: "Local & Custom Models"
+title: "Bring Your Own Model"
 sidebarTitle: "BYOM"
 description: "Run models on your own infrastructure."
 ---
 
-For privacy, cost control, or specialized models, you can run LLMs locally or on your own servers. The Atoms SDK works with any OpenAI-compatible endpoint.
+For privacy, cost control, or specialized models, you can run LLMs locally or on your own servers. The `OpenAIClient` works with any endpoint that implements the OpenAI chat completions API.
 
 ## Requirements
 
@@ -12,9 +12,24 @@ Your model server must provide:
 
 | Feature | Required | Notes |
 |---------|----------|-------|
-| `/chat/completions` endpoint | Yes | Standard OpenAI chat format |
-| Streaming support | Yes | `stream=True` must work |
+| `/chat/completions` endpoint | Yes | Standard OpenAI format |
+| Streaming | Yes | `stream=True` must work |
 | Tool calling | For tools | OpenAI-format function calling |
+
+## Custom Endpoints
+
+Any server that implements the OpenAI API format will work:
+
+```python
+import os
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+self.llm = OpenAIClient(
+    model="your-model-name",
+    base_url="https://your-server.example.com/v1",
+    api_key=os.getenv("YOUR_API_KEY")
+)
+```
 
 ## Ollama
 
@@ -36,31 +51,22 @@ ollama serve
 ### Usage
 
 ```python
-import os
-from smallestai.atoms.agent.clients.openai import OpenAIClient
-
 self.llm = OpenAIClient(
     model="llama3",
     base_url="http://localhost:11434/v1",
-    api_key="ollama"  # Ollama doesn't require a real key
+    api_key="ollama"  # Doesn't require a real key
 )
 ```
 
-<Tip>
-  Ollama is great for development and testing. For production, consider vLLM for better throughput.
-</Tip>
-
 ## vLLM
 
-[vLLM](https://github.com/vllm-project/vllm) is a high-performance inference server optimized for production workloads.
+[vLLM](https://github.com/vllm-project/vllm) is a high-performance inference server for production workloads.
 
 ### Setup
 
 ```bash
-# Install vLLM
 pip install vllm
 
-# Start the server
 python -m vllm.entrypoints.openai.api_server \
     --model meta-llama/Llama-3-8B-Instruct \
     --port 8000
@@ -72,7 +78,7 @@ python -m vllm.entrypoints.openai.api_server \
 self.llm = OpenAIClient(
     model="meta-llama/Llama-3-8B-Instruct",
     base_url="http://localhost:8000/v1",
-    api_key="vllm"  # vLLM doesn't require a real key
+    api_key="vllm"
 )
 ```
 
@@ -80,83 +86,39 @@ self.llm = OpenAIClient(
 
 [LM Studio](https://lmstudio.ai/) provides a desktop UI for running models locally.
 
-### Setup
-
-1. Download LM Studio from [lmstudio.ai](https://lmstudio.ai/)
-2. Load a model from the built-in model browser
-3. Go to Settings → Local Server and start the server
-
-### Usage
+1. Download from [lmstudio.ai](https://lmstudio.ai/)
+2. Load a model
+3. Start the local server (Settings → Local Server)
 
 ```python
 self.llm = OpenAIClient(
-    model="local-model",  # The model name shown in LM Studio
+    model="local-model",
     base_url="http://localhost:1234/v1",
     api_key="lmstudio"
 )
-```
-
-## Custom Endpoints
-
-Any server that implements the OpenAI chat completions API will work:
-
-```python
-self.llm = OpenAIClient(
-    model="your-model-name",
-    base_url="https://your-server.example.com/v1",
-    api_key=os.getenv("YOUR_API_KEY")
-)
-```
-
-## Fallback Strategy
-
-Combine local and cloud for reliability:
-
-```python
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.clients.openai import OpenAIClient
-
-class ResilientAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(name="resilient-agent")
-        
-        # Primary: Local model (fast, no cost)
-        self.primary = OpenAIClient(
-            model="llama3",
-            base_url="http://localhost:11434/v1",
-            api_key="ollama"
-        )
-        
-        # Fallback: Cloud (reliable)
-        self.fallback = OpenAIClient(model="gpt-4o-mini")
-
-    async def generate_response(self):
-        try:
-            response = await self.primary.chat(
-                messages=self.context.messages,
-                stream=True
-            )
-            async for chunk in response:
-                if chunk.content:
-                    yield chunk.content
-                    
-        except Exception as e:
-            logger.warning(f"Local model failed: {e}, using fallback")
-            
-            response = await self.fallback.chat(
-                messages=self.context.messages,
-                stream=True
-            )
-            async for chunk in response:
-                if chunk.content:
-                    yield chunk.content
 ```
 
 ## Troubleshooting
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Connection refused | Server not running | Start Ollama/vLLM server |
-| Model not found | Wrong model name | Check `ollama list` or server logs |
-| No streaming | Server config issue | Ensure streaming is enabled |
-| Tool calls ignored | Model doesn't support tools | Use a larger model or cloud fallback |
+| Connection refused | Server not running | Start Ollama/vLLM |
+| Model not found | Wrong name | Check `ollama list` or server logs |
+| No streaming | Server config | Ensure streaming is enabled |
+| Tool calls ignored | Model limitation | Use a larger model or cloud fallback |
+
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Use local for dev, cloud for prod">
+    Ollama is great for development. For production, consider vLLM or a cloud provider for reliability.
+  </Accordion>
+  <Accordion title="Set up a fallback">
+    Local models can fail. Configure a cloud fallback (e.g., OpenAI) to catch errors and keep the conversation going.
+  </Accordion>
+  <Accordion title="Check tool support">
+    Not all local models support function calling. Test your tools or use a model known to support them.
+  </Accordion>
+</AccordionGroup>

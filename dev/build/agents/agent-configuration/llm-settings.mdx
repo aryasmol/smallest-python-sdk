@@ -3,7 +3,7 @@ title: "LLM Settings"
 description: "Configure models, parameters, and providers."
 ---
 
-The `OpenAIClient` is the unified interface for calling LLMs. It works with OpenAI's API by default, but also supports any OpenAI-compatible endpoint—Groq, Together.ai, Fireworks, Anyscale, OpenRouter, and Azure OpenAI—by simply changing the `base_url`.
+The `OpenAIClient` is the unified interface for calling LLMs. It works with OpenAI by default, but supports any OpenAI-compatible endpoint by changing the `base_url`.
 
 ## Basic Configuration
 
@@ -25,16 +25,16 @@ self.llm = OpenAIClient(
 | `model` | str | — | The model identifier (e.g., `gpt-4o-mini`, `llama-3.1-70b-versatile`) |
 | `api_key` | str | `OPENAI_API_KEY` env | Your provider's API key |
 | `base_url` | str | OpenAI | Custom endpoint URL for other providers |
-| `temperature` | float | `0.7` | Controls randomness. Lower (0.0–0.3) = consistent, higher (0.7–1.0) = creative |
-| `max_tokens` | int | `1024` | Maximum tokens in the response. Keep low (100–200) for faster voice responses |
+| `temperature` | float | `0.7` | Controls randomness. Lower = consistent, higher = creative |
+| `max_tokens` | int | `1024` | Maximum tokens in the response |
 
-### Temperature Guide
+### Temperature
 
-Temperature controls how "creative" vs "predictable" the model behaves:
+Controls how "creative" vs "predictable" the model behaves:
 
-- **0.0–0.3**: Consistent, factual responses. Best for support agents, FAQ bots.
+- **0.0–0.3**: Consistent, factual. Best for support, FAQ bots.
 - **0.4–0.6**: Balanced. Good for general conversation.
-- **0.7–1.0**: Creative, varied responses. Better for sales, engagement.
+- **0.7–1.0**: Creative, varied. Better for sales, engagement.
 
 ```python
 # Consistent support agent
@@ -52,16 +52,15 @@ Any provider with an OpenAI-compatible API works by setting `base_url`. This inc
 import os
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 
-# Example: Using Groq for ultra-low latency
+# Example: Using Groq
 self.llm = OpenAIClient(
     model="llama-3.1-70b-versatile",
     base_url="https://api.groq.com/openai/v1",
-    api_key=os.getenv("GROQ_API_KEY"),
-    temperature=0.5
+    api_key=os.getenv("GROQ_API_KEY")
 )
 ```
 
-Just swap the `base_url` and `api_key`—your agent code stays exactly the same.
+Just swap the `base_url` and `api_key`—your agent code stays the same.
 
 ## Streaming
 
@@ -71,19 +70,17 @@ Voice agents **must** use streaming. Without it, users wait for the entire respo
 async def generate_response(self):
     response = await self.llm.chat(
         messages=self.context.messages,
-        stream=True  # Required for low latency
+        stream=True
     )
     
     async for chunk in response:
         if chunk.content:
-            yield chunk.content  # Sent to TTS immediately
+            yield chunk.content
 ```
-
-Each chunk is sent to the text-to-speech engine as it arrives, so users start hearing the response within ~300ms instead of waiting 2-3 seconds.
 
 ## Tool Calling
 
-To enable function calling, pass tool schemas to the chat method:
+To enable function calling, pass tool schemas:
 
 ```python
 response = await self.llm.chat(
@@ -93,13 +90,7 @@ response = await self.llm.chat(
 )
 ```
 
-<Note>
-  Tool calling is supported by OpenAI, Groq, Together.ai, and most major providers. Some local models may not support it.
-</Note>
-
 ## Error Handling
-
-Handle common errors gracefully to avoid breaking the conversation:
 
 ```python
 from openai import RateLimitError, APIError
@@ -110,15 +101,30 @@ async def generate_response(self):
             messages=self.context.messages,
             stream=True
         )
-        
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
                 
     except RateLimitError:
-        yield "I'm experiencing high demand. Please try again in a moment."
+        yield "I'm experiencing high demand. Please try again."
         
     except APIError as e:
-        logger.error(f"LLM API error: {e}")
-        yield "I'm having trouble right now. Let me try again."
+        logger.error(f"LLM error: {e}")
+        yield "I'm having trouble. Let me try again."
 ```
+
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Keep max_tokens low for voice">
+    Set `max_tokens` to 100-200. Shorter responses mean faster audio playback. Guide conciseness in your prompt too.
+  </Accordion>
+  <Accordion title="Warm up connections on start">
+    The first LLM call has connection overhead. Send a tiny request in `start()` to warm up before the user speaks.
+  </Accordion>
+  <Accordion title="Use fallbacks for reliability">
+    Configure a backup provider (e.g., Groq primary, OpenAI fallback) to handle rate limits or outages gracefully.
+  </Accordion>
+</AccordionGroup>

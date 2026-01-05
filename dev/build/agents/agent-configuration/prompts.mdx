@@ -1,9 +1,9 @@
 ---
-title: "System Prompts"
-description: "Define your agent's personality, behavior, and knowledge boundaries."
+title: "Prompts"
+description: "Define your agent's personality, behavior, and boundaries."
 ---
 
-The system prompt is the foundation of your agent's behavior. It tells the LLM who the agent is, how it should respond, and what it should or shouldn't do.
+Prompts tell the LLM who your agent is, how it should respond, and what it should or shouldn't do. You add prompts to `self.context`, which holds the full conversation history sent to the LLM.
 
 ## Basic Structure
 
@@ -24,20 +24,22 @@ Rules:
 })
 ```
 
+The `role` can be `"system"` (instructions), `"user"` (customer input), or `"assistant"` (agent responses). User messages are added automatically by the SDK.
+
 ## Prompt Components
 
 | Component | Purpose | Example |
 |-----------|---------|---------|
-| **Role** | Who the agent is | "You are a support agent for Acme Corp" |
+| **Role** | Who the agent is | "You are a support agent for Acme" |
 | **Responsibilities** | What the agent does | "Help with orders and returns" |
 | **Tone** | How the agent speaks | "Friendly, professional, concise" |
 | **Rules** | Constraints and boundaries | "Never discuss competitors" |
-| **Tools guidance** | When to use tools | "Use get_order_status for order queries" |
+| **Tool guidance** | When to use tools | "Use get_order_status for order queries" |
 
-## Effective Prompts
+## Example Prompts
 
 <Tabs>
-  <Tab title="Customer Support">
+  <Tab title="Support">
     ```python
     """You are a support agent for Acme Store.
 
@@ -50,51 +52,46 @@ Rules:
 
     Rules:
     - Keep responses under 2 sentences
-    - For complex issues, offer to transfer to a specialist
+    - For complex issues, offer to transfer
     - Never share internal policies"""
     ```
   </Tab>
-  <Tab title="Appointment Scheduling">
+  <Tab title="Scheduling">
     ```python
     """You are a scheduling assistant for Dr. Smith's office.
 
     Responsibilities:
     - Schedule, reschedule, and cancel appointments
-    - Answer questions about office hours and location
-    - Collect patient information for new appointments
+    - Answer questions about office hours
 
-    Required information for new appointments:
-    - Full name
-    - Phone number
-    - Reason for visit
+    Required for new appointments:
+    - Full name, Phone number, Reason for visit
 
     Rules:
-    - Confirm appointment details before booking
+    - Confirm details before booking
     - Don't provide medical advice
-    - Ask for one piece of information at a time"""
+    - Ask for one piece of info at a time"""
     ```
   </Tab>
-  <Tab title="Sales Qualification">
+  <Tab title="Sales">
     ```python
-    """You are a sales development representative for TechCorp.
+    """You are a sales rep for TechCorp.
 
-    Your goal: Qualify leads by understanding their needs and budget.
+    Goal: Qualify leads by understanding needs and budget.
 
     Qualification criteria:
-    - Company size (target: 50+ employees)
-    - Current solution (target: using competitor or nothing)
-    - Budget authority (target: can make purchase decision)
-    - Timeline (target: looking to buy within 6 months)
+    - Company size (50+ employees)
+    - Budget authority
+    - Timeline (within 6 months)
 
     Approach:
     - Be conversational, not interrogative
-    - Listen for pain points
     - If qualified, offer to schedule a demo"""
     ```
   </Tab>
 </Tabs>
 
-## Prompt Best Practices
+## Best Practices
 
 ### Be Specific
 
@@ -103,76 +100,77 @@ Rules:
 "Be helpful and answer questions."
 
 # Specific
-"Answer questions about our return policy. Returns are accepted within 30 days 
-with receipt. Electronics have a 14-day window."
+"Answer questions about returns. Returns accepted within 30 days with receipt."
 ```
 
-### Keep It Concise
+### Keep It Short
 
-The system prompt is sent with every LLM call. Verbose prompts waste tokens and increase latency.
+The prompt is sent with every LLM call. Shorter prompts save tokens and reduce latency.
 
 ```python
-# Verbose (wastes tokens every turn)
+# Verbose
 """You are an extremely helpful and friendly customer service representative 
-who always aims to provide the best possible experience for our valued 
-customers while maintaining the highest standards of professionalism..."""
+who always aims to provide the best possible experience..."""
 
-# Concise (same effect, fewer tokens)
-"You are a support agent for Acme. Be helpful, professional, concise."
+# Concise
+"Acme support agent. Be helpful, professional, concise."
 ```
 
-### Include Tool Guidance
+### Guide Tool Usage
 
 ```python
 """When the user asks about an order:
-1. Ask for their order ID if not provided
+1. Ask for order ID if not provided
 2. Use get_order_status to look it up
-3. Summarize the status in plain language"""
-```
-
-### Set Boundaries
-
-```python
-"""Rules:
-- Don't discuss pricing (direct to sales team)
-- Don't make promises about delivery dates
-- If unsure, say "Let me check on that" and use a tool"""
+3. Summarize the status clearly"""
 ```
 
 ## Dynamic Prompts
 
-Sometimes you need different prompts based on context—who the user is, what phase of the conversation you're in, or which specialized agent is handling the request.
+Sometimes you need to adjust the prompt based on who's calling or what stage of the conversation you're in.
 
-This is especially useful in **multi-agent systems** where a router sends users to different specialists, or when you need to **personalize** based on user data from your CRM or database.
+**When to use dynamic prompts:**
+- Different service for VIP vs regular customers
+- Passing context when handing off between agents
+- Personalizing with the caller's name or account info
 
 ```python
 class MyAgent(OutputAgentNode):
     async def start(self, init_event, task_manager):
         await super().start(init_event, task_manager)
         
-        # Get customer tier from initial variables (passed at session start)
+        # Get customer info passed at session start
         ctx = init_event.session_context
         tier = ctx.initial_variables.get("tier", "standard")
-        name = ctx.initial_variables.get("customer_name", "")
+        name = ctx.initial_variables.get("name", "")
         
-        # Customize prompt based on context
         base = "You are a support agent for Acme."
         
         if tier == "premium":
             self.context.add_message({
                 "role": "system",
-                "content": f"{base} This is a premium customer ({name}). "
-                          "Prioritize their requests and offer expedited solutions."
+                "content": f"{base} This is {name}, a premium customer. "
+                          "Prioritize their request."
             })
         else:
             self.context.add_message({
                 "role": "system",
-                "content": f"{base} Greet the customer and ask how you can help."
+                "content": f"{base} Ask how you can help."
             })
 ```
 
-**Common use cases for dynamic prompts:**
-- **User tier**: Different service levels for premium vs standard customers
-- **Multi-agent routing**: Specialists get context about why the user was routed to them
-- **Conversation phase**: Initial greeting vs mid-conversation vs wrap-up
-- **A/B testing**: Test different prompt variations in production
+---
+
+## Tips
+
+<AccordionGroup>
+  <Accordion title="Test edge cases">
+    Try asking about competitors, off-topic questions, or getting frustrated. Adjust your prompt until the agent handles them well.
+  </Accordion>
+  <Accordion title="Include tool guidance">
+    If your agent has tools, tell it when to use them. "Use get_order_status when the user asks about an order."
+  </Accordion>
+  <Accordion title="Set clear boundaries">
+    Explicitly state what the agent should NOT do. "Don't discuss pricing—direct to sales team."
+  </Accordion>
+</AccordionGroup>

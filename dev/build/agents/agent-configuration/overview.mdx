@@ -4,9 +4,9 @@ sidebarTitle: "Overview"
 description: "Setting up the brain of your agent."
 ---
 
-The **LLM** (Large Language Model) is the brain of your agent. It takes in conversation context—system prompts, user messages, and tool results—and generates intelligent responses.
+The **LLM** (Large Language Model) is the brain of your agent. It takes in conversation context—prompts, user messages, and tool results—and generates intelligent responses.
 
-The Atoms SDK provides a unified client (`OpenAIClient`) that works with any OpenAI-compatible API. This means you can swap between providers (OpenAI, Groq, Together, Fireworks, Azure) by changing a URL, without modifying your agent logic.
+The Atoms SDK provides a unified client that works with any OpenAI-compatible API. You can swap providers by changing a URL, without modifying your agent logic.
 
 ## Getting Started
 
@@ -28,7 +28,7 @@ class MyAgent(OutputAgentNode):
             api_key=os.getenv("OPENAI_API_KEY")
         )
         
-        # Set the system prompt
+        # Set the initial prompt
         self.context.add_message({
             "role": "system",
             "content": "You are a helpful assistant."
@@ -48,14 +48,14 @@ class MyAgent(OutputAgentNode):
 ```
 
 The key components:
-- **`OpenAIClient`**: The unified LLM client that handles API communication
-- **`self.context`**: Automatically managed conversation history
-- **`stream=True`**: Essential for voice agents—sends text to TTS as it's generated
+- **`OpenAIClient`**: Handles API communication with your LLM provider
+- **`self.context`**: Stores all messages (prompts, user input, assistant responses, tool results)
+- **`stream=True`**: Sends text to TTS as it's generated—essential for voice agents
 
 ## What's Next
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [LLM Settings](/dev/build/agents/agent-configuration/llm-settings) | Model selection, temperature, streaming, and using different providers |
-| [System Prompts](/dev/build/agents/agent-configuration/prompts) | Crafting effective prompts that define your agent's personality |
-| [Local Models](/dev/build/agents/agent-configuration/byom) | Running Ollama, vLLM, or custom model servers on your own infrastructure |
+| [LLM Settings](/dev/build/agents/agent-configuration/llm-settings) | Model selection, temperature, streaming, using other providers |
+| [Prompts](/dev/build/agents/agent-configuration/prompts) | Crafting effective prompts that define your agent's behavior |
+| [Bring Your Own Model](/dev/build/agents/agent-configuration/byom) | Running local models with Ollama, vLLM, or custom servers |
