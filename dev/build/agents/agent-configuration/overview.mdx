@@ -11,21 +11,35 @@ The **LLM** is the brain of your agent. It determines how your agent thinks, res
 Here's the minimal setup to connect your agent to an LLM:
 
 ```python
+import os
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 
 class MyAgent(OutputAgentNode):
     def __init__(self):
-        super().__init__(
-            name="my_agent",
-            llm_client=OpenAIClient(model="gpt-4o-mini")
+        super().__init__(name="my_agent")
+        
+        # Initialize the LLM client
+        self.llm = OpenAIClient(
+            model="gpt-4o-mini",
+            temperature=0.7,
+            api_key=os.getenv("OPENAI_API_KEY")
         )
+        
+        # Set the system prompt
+        self.context.add_message({
+            "role": "system",
+            "content": "You are a helpful assistant."
+        })
     
     async def generate_response(self):
+        # Call the LLM with streaming
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True
         )
+        
+        # Yield chunks as they arrive
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
@@ -41,8 +55,8 @@ That's it! Your agent now has a brain.
 |---------|--------------|
 | **Model** | The LLM powering responses (e.g., `gpt-4o-mini`, `llama-3.1`) |
 | **Temperature** | Controls creativity (0 = deterministic, 1 = creative) |
-| **System Prompt** | Defines the agent's personality and rules |
-| **Streaming** | Sends text chunks as they're generated (required for voice) |
+| **System Prompt** | Defines the agent's personality via `self.context.add_message()` |
+| **Streaming** | `stream=True` sends chunks as they're generated (required for voice) |
 
 ---
 
