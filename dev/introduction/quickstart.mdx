@@ -8,10 +8,15 @@ This guide walks you through installing the SDK, writing your first intelligent 
 ## 1. Prerequisites
 
 <Note>
-  **OpenAI API Key required.** Set it as an environment variable before running your agent:
+  **API Keys required:**
   ```bash
-  export OPENAI_API_KEY="your-key-here"
+  # For LLM (chat/reasoning)
+  export OPENAI_API_KEY="your-openai-key"
+  
+  # For voice calls (optional, needed for "Making a Voice Call" section)
+  export SMALLEST_API_KEY="your-smallest-key"
   ```
+  Get your Smallest API key at [console.smallest.ai](https://console.smallest.ai).
 </Note>
 
 ## 2. Installation
@@ -131,7 +136,68 @@ Once your files are ready, you have two options:
   <Card title="Tool Calling" icon="toolbox" href="/dev/build/agents/tools-functions/defining-tools">
     Give your agent calculators, search, and APIs.
   </Card>
-  <Card title="Orchestration" icon="diagram-project" href="/dev/build/agents/agent-patterns/multi-agent-orchestration">
-    Connect multiple agents for complex workflows.
+  <Card title="Voice Calling" icon="phone" href="/dev/build/agents/operations/making-calls">
+    Make outbound phone calls with your agent.
   </Card>
 </CardGroup>
+
+---
+
+## Making a Voice Call
+
+Once your agent is deployed, you can make actual phone calls using our lightning-fast TTS models.
+
+<Steps>
+  <Step title="Create an Agent with Lightning TTS">
+    Use the `AtomsClient` to create an agent with our `waves_lightning_large` voice model:
+
+    ```python create_agent.py
+    from smallestai.atoms import AtomsClient
+
+    atoms_client = AtomsClient()  # Uses SMALLEST_API_KEY from env
+
+    agent_id = atoms_client.create_agent(
+        create_agent_request={
+            "name": "My Voice Agent",
+            "description": "A voice agent powered by lightning TTS",
+            "language": {"enabled": "en", "switching": False},
+            "synthesizer": {
+                "voiceConfig": {
+                    "model": "waves_lightning_large",
+                    "voiceId": "emily"
+                },
+                "speed": 1.0
+            }
+        }
+    ).data
+
+    print(f"Created agent: {agent_id}")
+    ```
+  </Step>
+  <Step title="Make an Outbound Call">
+    Place a call to any phone number:
+
+    ```python make_call.py
+    from smallestai.atoms import AtomsClient
+
+    atoms_client = AtomsClient()
+
+    call = atoms_client.start_outbound_call(
+        start_outbound_call_request={
+            "agent_id": "your-agent-id",
+            "phone_number": "+1234567890"
+        }
+    )
+
+    print(f"Call started: {call.conversation_id}")
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  **Lightning Models**: We offer three TTS models:
+  - `waves_lightning_large` — Best quality, supports voice cloning
+  - `lightning-v2` — Multi-language support (16 languages)
+  - `lightning` — Fastest, English/Hindi
+</Tip>
+
