@@ -4,33 +4,18 @@ sidebarTitle: "Overview"
 description: "Architectural recipes for complex agents."
 ---
 
-Building a robust voice agent often requires managing conversational state, handling interruptions, or coordinating multiple sub-agents.
-
-## Common Challenges
-
-*   **State**: Remembering what the user said 5 minutes ago vs. just now.
-*   **Interruptions**: Handling users who "barge in" while the agent is speaking.
-*   **Orchestration**: Knowing when to transfer the user from a Generalist Bot to a Specialist Bot.
-
-<br />
-
-```
-[Generalist] ──(Need Help?)──▶ [Support Specialist]
-     │                                │
-     ▼                                ▼
-[Sales Specialist] ◀──(Looking to buy?)
-```
+Building robust voice agents often requires managing state, handling interruptions, or orchestrating multiple specialized bots.
 
 ---
 
-## Key Patterns
+## Sections
 
 <CardGroup cols={2}>
   <Card title="State Management" icon="memory" href="/dev/build/agents/agent-patterns/state-management">
     Using `session.context` to store data.
   </Card>
   <Card title="Interruptions" icon="hand" href="/dev/build/agents/agent-patterns/interruption-handling">
-    Handling barge-ins gracefully.
+    Handling user barge-ins gracefully.
   </Card>
   <Card title="Multi-Agent" icon="people-arrows" href="/dev/build/agents/agent-patterns/multi-agent-orchestration">
     Routing users between specialized nodes.

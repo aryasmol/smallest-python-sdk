@@ -4,45 +4,38 @@ sidebarTitle: "Overview"
 description: "The brain of your voice application."
 ---
 
-An **Agent** (`OutputAgentNode`) is the central orchestrator that manages the conversation. It handles the real-time loop of listening, thinking, and speaking.
+An **Agent** (`OutputAgentNode`) is the central class that manages the conversation. It handles the real-time loop: **listen** to user speech, **think** with an LLM, and **respond** with streamed audio.
 
----
-
-## Building Your Agent
-
-<CardGroup cols={2}>
-  <Card title="Configuration" icon="sliders" href="/dev/build/agents/agent-configuration/overview">
-    The blueprint: Prompts, Voice, LLM models.
+<CardGroup cols={3}>
+  <Card title="Configure" icon="sliders" href="/dev/build/agents/agent-configuration/overview">
+    Define prompts, LLM, and settings.
   </Card>
-  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools-functions/overview">
-    Give your agent hands: Functions and APIs.
+  <Card title="Deploy" icon="rocket" href="/dev/build/agents/tools-functions/overview">
+    Add tools and connect to services.
   </Card>
-  <Card title="Patterns" icon="diagram-project" href="/dev/build/agents/agent-patterns/overview">
-    Recipes: Streaming, Interruptions, State.
-  </Card>
-  <Card title="Operations" icon="terminal" href="/dev/build/agents/debugging-testing/overview">
-    Production: Testing, Logging, Tuning.
+  <Card title="Monitor" icon="chart-line" href="/dev/build/agents/debugging-testing/overview">
+    Test, log, and optimize.
   </Card>
 </CardGroup>
 
 ---
 
-## The Lifecycle
+## Capabilities
 
-| Stage | Trigger | Action |
-|-------|---------|--------|
-| **Connect** | User joins | Session spawns, Agent initializes. |
-| **Listen** | User speaks | Speech transcribed to text (`LLMRequest`). |
-| **Think** | Silence / End | Agent sends context to LLM. |
-| **Speak** | Tokens arrive | Text converted to audio (TTS) and streamed. |
+### Configure
 
----
+- [System Prompts](/dev/build/agents/agent-configuration/prompts)
+- [LLM Settings](/dev/build/agents/agent-configuration/llm-settings)
+- [Bring Your Own Model](/dev/build/agents/agent-configuration/byom)
 
-## Responsibilities
+### Deploy
 
-| You Control | We Handle |
-|-------------|-----------|
-| System Prompt | User Interruption Handling |
-| Tool Logic | Voice Activity Detection (VAD) |
-| Business Rules | Low-Latency Streaming |
-| LLM Selection | Telephony / WebSocket I/O |
+- [Tools & Functions](/dev/build/agents/tools-functions/overview)
+- [Built-in Tools](/dev/build/agents/tools-functions/built-in-tools)
+- [Tool Context](/dev/build/agents/tools-functions/tool-context)
+
+### Monitor
+
+- [Local Testing](/dev/build/agents/debugging-testing/local-testing)
+- [Logging](/dev/build/agents/debugging-testing/logging-observability)
+- [Common Issues](/dev/build/agents/debugging-testing/common-issues)

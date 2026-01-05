@@ -4,69 +4,18 @@ sidebarTitle: "Overview"
 description: "Defining the personality and capabilities of your agent."
 ---
 
-Configuration is the "blueprint" of your agent. It defines **who** the agent is (Prompt), **how** it sounds (Voice), and **what** brain it uses (LLM).
-
-## How Configuration Works
-
-*   **Static Definition**: You typically define config once during initialization.
-*   **Immutable Core**: While conversation state changes, the core personality (prompt/voice) usually stays constant (though you can update it dynamically if needed).
-*   **Client Abstraction**: The `OutputAgentNode` wraps the LLM client, Transcriber, and Synthesizer into a single easy-to-configure package.
-
-<br />
-
-```
-[Config Blueprint] ──▶ [Agent Instance] ──▶ [Session]
-     (Prompt)
-     (Voice)
-     (Model)
-```
+Configuration is the **blueprint** of your agent. It defines **who** the agent is (Prompt) and **what brain** it uses (LLM).
 
 ---
 
-## Configuring the Agent
-
-You pass configuration parameters directly into the `OutputAgentNode` constructor.
-
-```python
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.clients.openai import OpenAIClient
-
-class SupportAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(
-            name="support_agent",
-            
-            # 1. The Brain (LLM)
-            llm_client=OpenAIClient(
-                model="gpt-4o",
-                temperature=0.7
-            ),
-            
-            # 2. The Personality (System Prompt)
-            system_prompt="You are a helpful support agent for Acme Corp.",
-            
-            # 3. The Voice (Synthesizer)
-            voice_id="79a123...",                  # Smallest/Cartesia/ElevenLabs ID
-            synthesizer_config={
-                "speed": 1.1,
-                "stability": 0.5
-            }
-        )
-```
-
----
-
-## Configuration Areas
+## Sections
 
 <CardGroup cols={2}>
   <Card title="System Prompt" icon="message-quote" href="/dev/build/agents/agent-configuration/prompts">
-    Crafting the persona and instructions.
+    Crafting the persona, instructions, and conversation style.
   </Card>
   <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
-    Models, temperature, and tokens.
-  </Card>
-  <Card title="Voice & Audio" icon="wave-lines" href="/dev/build/agents/agent-configuration/voice-settings">
-    Selecting voices and tuning audio output.
+    Temperature, tokens, and model selection.
   </Card>
   <Card title="Bring Your Own Model" icon="server" href="/dev/build/agents/agent-configuration/byom">
     Using custom LLMs via stored secrets.

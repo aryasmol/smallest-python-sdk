@@ -4,64 +4,7 @@ sidebarTitle: "Overview"
 description: "Giving your agent the ability to take action."
 ---
 
-**Tools** allow your agent to interact with the outside world—sending emails, querying databases, or booking appointments.
-
-## How Tools Work
-
-*   **Definition**: You define Python functions and decorate them with `@function_tool`.
-*   **Discovery**: The agent's LLM analyzes the user's intent to see if a tool is needed.
-*   **Execution**: If needed, the LLM pauses, executes the Python function, gets the result, and *then* generates a final response.
-
-<br />
-
-```
-User: "Check stock for item #123"
-       │
-       ▼
-[Agent Thinking] ──▶ Needs Tool? (Yes)
-       │
-       ▼
-[Execute Function] ──▶ `check_stock("123")`
-       │
-       ▼
-[Result] ──▶ "5 in stock"
-       │
-       ▼
-[Agent Response] ──▶ "We have 5 units left."
-```
-
----
-
-## Defining a Tool
-
-Tools are just standard Python strings with docstrings. The docstring is **critical**—it tells the LLM when to use the tool.
-
-```python
-from smallestai.atoms.agent.tools import function_tool
-
-@function_tool
-def check_stock(item_id: str) -> str:
-    """
-    Checks the inventory count for a specific item ID.
-    
-    Args:
-        item_id: The SKU or ID of the product.
-    """
-    # ... database logic ...
-    return "5 in stock"
-```
-
-## Registering Tools
-
-Pass the decorated functions to the agent:
-
-```python
-class SalesAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(
-            tools=[check_stock, book_order]
-        )
-```
+**Tools** allow your agent to interact with the outside world—querying databases, calling APIs, or performing actions based on user requests.
 
 ---
 
@@ -71,13 +14,13 @@ class SalesAgent(OutputAgentNode):
   <Card title="Built-in Tools" icon="toolbox" href="/dev/build/agents/tools-functions/built-in-tools">
     Pre-made tools for common tasks.
   </Card>
-  <Card title="Custom Tools" icon="code" href="/dev/build/agents/tools-functions/creating-custom-tools">
-    Writing your own python functions.
+  <Card title="Defining Tools" icon="code" href="/dev/build/agents/tools-functions/defining-tools">
+    Writing custom Python functions.
   </Card>
-  <Card title="Context Access" icon="database" href="/dev/build/agents/tools-functions/tool-context">
+  <Card title="Executing Tools" icon="play" href="/dev/build/agents/tools-functions/executing-tools">
+    How the agent runs your functions.
+  </Card>
+  <Card title="Tool Context" icon="database" href="/dev/build/agents/tools-functions/tool-context">
     Accessing session state inside tools.
-  </Card>
-  <Card title="Registry" icon="list" href="/dev/build/agents/tools-functions/tool-registry">
-    Managing large sets of tools.
   </Card>
 </CardGroup>
