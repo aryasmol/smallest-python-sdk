@@ -89,12 +89,12 @@
             {
               "group": "Patterns",
               "pages": [
-                "dev/build/agents/agent-patterns/overview",
                 "dev/build/agents/agent-patterns/streaming",
                 "dev/build/agents/agent-patterns/interruption-handling",
                 "dev/build/agents/agent-patterns/state-management",
+                "dev/build/agents/agent-patterns/conversation-flow-design",
                 "dev/build/agents/agent-patterns/multi-agent-orchestration",
-                "dev/build/agents/agent-patterns/conversation-flow-design"
+                "dev/build/agents/agent-patterns/optimization"
               ]
             },
             {
@@ -103,7 +103,6 @@
                 "dev/build/agents/debugging-testing/overview",
                 "dev/build/agents/debugging-testing/local-testing",
                 "dev/build/agents/debugging-testing/logging-observability",
-                "dev/build/agents/agent-patterns/optimization",
                 "dev/build/agents/debugging-testing/rate-limits",
                 "dev/build/agents/debugging-testing/common-issues"
               ]
