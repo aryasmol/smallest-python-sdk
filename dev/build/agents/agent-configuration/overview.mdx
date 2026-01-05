@@ -6,18 +6,56 @@ description: "Setting up the brain of your agent."
 
 The **LLM** is the brain of your agent. It determines how your agent thinks, responds, and follows instructions.
 
+## Getting Started
+
+Here's the minimal setup to connect your agent to an LLM:
+
+```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(
+            name="my_agent",
+            llm_client=OpenAIClient(model="gpt-4o-mini")
+        )
+    
+    async def generate_response(self):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+```
+
+That's it! Your agent now has a brain.
+
+---
+
+## Key Concepts
+
+| Concept | What It Does |
+|---------|--------------|
+| **Model** | The LLM powering responses (e.g., `gpt-4o-mini`, `llama-3.1`) |
+| **Temperature** | Controls creativity (0 = deterministic, 1 = creative) |
+| **System Prompt** | Defines the agent's personality and rules |
+| **Streaming** | Sends text chunks as they're generated (required for voice) |
+
 ---
 
 ## Sections
 
 <CardGroup cols={2}>
-  <Card title="System Prompt" icon="message-quote" href="/dev/build/agents/agent-configuration/prompts">
-    Crafting the persona, instructions, and conversation style.
+  <Card title="LLM Settings" icon="sliders" href="/dev/build/agents/agent-configuration/llm-settings">
+    Models, temperature, and streaming setup.
   </Card>
-  <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
-    Temperature, tokens, and model selection.
+  <Card title="System Prompts" icon="message-quote" href="/dev/build/agents/agent-configuration/prompts">
+    Crafting the persona and instructions.
   </Card>
   <Card title="Bring Your Own Model" icon="server" href="/dev/build/agents/agent-configuration/byom">
-    Using custom LLMs via stored secrets.
+    Using Groq, Together, Ollama, or custom endpoints.
   </Card>
 </CardGroup>
