@@ -1,0 +1,328 @@
+{
+  "$schema": "https://mintlify.com/schema.json",
+  "name": "Atoms",
+  "logo": {
+    "dark": "/images/logo_dark.png",
+    "light": "/images/logo_light.png"
+  },
+  "favicon": "/images/favi.svg",
+  "theme": "prism",
+  "font": {
+    "headings": {
+      "family": "Inter",
+      "weight": 700
+    },
+    "body": {
+      "family": "Inter",
+      "weight": 400
+    }
+  },
+  "colors": {
+    "primary": "#0F52FF",
+    "light": "#80A6FF",
+    "dark": "#051A4D",
+    "background": {
+      "dark": "#0f0f0f",
+      "light": "#ffffff"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Support",
+      "url": "mailto:support@smallest.ai"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "GitHub",
+    "url": "https://github.com/smallest-inc/smallest-python-sdk"
+  },
+  "tabs": [
+    {
+      "name": "Developer",
+      "url": "dev"
+    }
+  ],
+  "navigation": [
+    {
+      "group": "Introduction",
+      "pages": [
+        "dev/introduction/overview",
+        "dev/introduction/quickstart",
+        "dev/introduction/cli",
+        {
+          "group": "SDK",
+          "pages": [
+            "dev/introduction/python-sdk",
+            "dev/introduction/core-concepts/nodes",
+            "dev/introduction/core-concepts/sessions",
+            "dev/introduction/core-concepts/graphs",
+            "dev/introduction/core-concepts/events"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Build",
+      "pages": [
+        {
+          "group": "Agents",
+          "pages": [
+            "dev/build/agents/overview",
+            {
+              "group": "Configuration",
+              "pages": [
+                "dev/build/agents/agent-configuration/overview",
+                "dev/build/agents/agent-configuration/prompts",
+                "dev/build/agents/agent-configuration/llm-settings",
+                "dev/build/agents/agent-configuration/byom",
+                "dev/build/agents/agent-configuration/voice-settings"
+              ]
+            },
+            {
+              "group": "Tools",
+              "pages": [
+                "dev/build/agents/tools-functions/overview",
+                "dev/build/agents/tools-functions/defining-tools",
+                "dev/build/agents/tools-functions/tool-registry",
+                "dev/build/agents/tools-functions/executing-tools",
+                "dev/build/agents/tools-functions/tool-context"
+              ]
+            },
+            {
+              "group": "Patterns",
+              "pages": [
+                "dev/build/agents/agent-patterns/overview",
+                "dev/build/agents/agent-patterns/streaming",
+                "dev/build/agents/agent-patterns/interruption-handling",
+                "dev/build/agents/agent-patterns/state-management",
+                "dev/build/agents/agent-patterns/multi-agent-orchestration",
+                "dev/build/agents/agent-patterns/conversation-flow-design"
+              ]
+            },
+            {
+              "group": "Operations",
+              "pages": [
+                "dev/build/agents/debugging-testing/overview",
+                "dev/build/agents/debugging-testing/local-testing",
+                "dev/build/agents/debugging-testing/logging-observability",
+                "dev/build/agents/agent-patterns/optimization",
+                "dev/build/agents/debugging-testing/rate-limits",
+                "dev/build/agents/debugging-testing/common-issues"
+              ]
+            },
+            "dev/build/agents/examples/overview"
+          ]
+        },
+        {
+          "group": "Voice & Speech",
+          "pages": [
+            {
+              "group": "Voice Models",
+              "pages": [
+                "dev/build/voice-speech/voice-models/available-voices",
+                "dev/build/voice-speech/voice-models/voice-selection",
+                "dev/build/voice-speech/voice-models/examples"
+              ]
+            },
+            {
+              "group": "TTS Configuration",
+              "pages": [
+                "dev/build/voice-speech/tts-configuration/providers",
+                "dev/build/voice-speech/tts-configuration/configuration",
+                "dev/build/voice-speech/tts-configuration/parameters",
+                "dev/build/voice-speech/tts-configuration/examples"
+              ]
+            },
+            {
+              "group": "STT Configuration",
+              "pages": [
+                "dev/build/voice-speech/stt-configuration/providers",
+                "dev/build/voice-speech/stt-configuration/configuration",
+                "dev/build/voice-speech/stt-configuration/parameters",
+                "dev/build/voice-speech/stt-configuration/examples"
+              ]
+            },
+            {
+              "group": "Advanced Voice",
+              "pages": [
+                "dev/build/voice-speech/advanced-voice/voice-cloning",
+                "dev/build/voice-speech/advanced-voice/custom-tts-stt",
+                "dev/build/voice-speech/advanced-voice/audio-quality",
+                "dev/build/voice-speech/advanced-voice/examples"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Knowledge Base",
+          "pages": [
+            "dev/build/knowledge-base/creating",
+            "dev/build/knowledge-base/managing-documents",
+            "dev/build/knowledge-base/querying-retrieval",
+            "dev/build/knowledge-base/using-with-agents",
+            "dev/build/knowledge-base/advanced-troubleshooting"
+          ]
+        },
+        {
+          "group": "Phone & Calling",
+          "pages": [
+            {
+              "group": "Phone Numbers",
+              "pages": [
+                "dev/build/phone-calling/phone-numbers/buying-numbers",
+                "dev/build/phone-calling/phone-numbers/inbound-configuration",
+                "dev/build/phone-calling/phone-numbers/outbound-setup"
+              ]
+            },
+            {
+              "group": "Call Features",
+              "pages": [
+                "dev/build/phone-calling/call-features/call-recording",
+                "dev/build/phone-calling/call-features/call-transfer",
+                "dev/build/phone-calling/call-features/ivr-menus"
+              ]
+            },
+            "dev/build/phone-calling/examples-troubleshooting"
+          ]
+        },
+        {
+          "group": "Campaigns",
+          "pages": [
+            "dev/build/campaigns/creating-campaigns",
+            "dev/build/campaigns/managing-audiences",
+            "dev/build/campaigns/campaign-analytics",
+            "dev/build/campaigns/troubleshooting"
+          ]
+        },
+        {
+          "group": "Analytics",
+          "pages": [
+            "dev/build/analytics/call-metrics",
+            "dev/build/analytics/agent-performance",
+            "dev/build/analytics/custom-reports",
+            "dev/build/analytics/monitoring-debugging"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Integrations",
+      "pages": [
+        {
+          "group": "Webhooks",
+          "pages": [
+            "dev/integrations/webhooks/setup",
+            "dev/integrations/webhooks/event-types",
+            "dev/integrations/webhooks/security-verification",
+            "dev/integrations/webhooks/examples",
+            "dev/integrations/webhooks/debugging"
+          ]
+        },
+        {
+          "group": "CRM Integrations",
+          "pages": [
+            "dev/integrations/crm/salesforce",
+            "dev/integrations/crm/hubspot",
+            "dev/integrations/crm/pipedrive",
+            "dev/integrations/crm/generic-pattern"
+          ]
+        },
+        {
+          "group": "Calendar Integrations",
+          "pages": [
+            "dev/integrations/calendar/google",
+            "dev/integrations/calendar/outlook"
+          ]
+        },
+        {
+          "group": "Payment Integrations",
+          "pages": [
+            "dev/integrations/payment/stripe",
+            "dev/integrations/payment/other-gateways"
+          ]
+        },
+        "dev/integrations/custom-tools"
+      ]
+    },
+    {
+      "group": "Testing",
+      "pages": [
+        "dev/testing/overview",
+        "dev/testing/unit-testing",
+        "dev/testing/integration-testing",
+        "dev/testing/e2e-testing",
+        "dev/testing/best-practices"
+      ]
+    },
+    {
+      "group": "Cookbooks",
+      "pages": [
+        {
+          "group": "Quick Recipes",
+          "pages": [
+            {
+              "group": "5-Minute Recipes",
+              "pages": [
+                "dev/cookbooks/quick-recipes/five-minute/faq-bot",
+                "dev/cookbooks/quick-recipes/five-minute/appointment-reminder",
+                "dev/cookbooks/quick-recipes/five-minute/lead-capture",
+                "dev/cookbooks/quick-recipes/five-minute/order-status"
+              ]
+            },
+            {
+              "group": "15-Minute Recipes",
+              "pages": [
+                "dev/cookbooks/quick-recipes/fifteen-minute/multi-language",
+                "dev/cookbooks/quick-recipes/fifteen-minute/crm-integration",
+                "dev/cookbooks/quick-recipes/fifteen-minute/calendar-booking"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Complete Projects",
+          "pages": [
+            "dev/cookbooks/complete-projects/customer-support",
+            "dev/cookbooks/complete-projects/sales-qualification",
+            "dev/cookbooks/complete-projects/appointment-booking",
+            "dev/cookbooks/complete-projects/payment-collection",
+            "dev/cookbooks/complete-projects/survey-collection",
+            "dev/cookbooks/complete-projects/multi-agent-system"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Troubleshooting",
+      "pages": [
+        {
+          "group": "Common Issues",
+          "pages": [
+            "dev/troubleshooting/common-issues/agent-issues",
+            "dev/troubleshooting/common-issues/call-issues",
+            "dev/troubleshooting/common-issues/integration-issues",
+            "dev/troubleshooting/common-issues/performance-issues"
+          ]
+        },
+        "dev/troubleshooting/error-reference",
+        "dev/troubleshooting/debugging-guide"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "twitter": "https://twitter.com/smallest_ai",
+    "github": "https://github.com/smallest-ai",
+    "linkedin": "https://linkedin.com/company/smallest-ai"
+  },
+  "feedback": {
+    "thumbsRating": true,
+    "suggestEdit": true,
+    "raiseIssue": true
+  },
+  "search": {
+    "prompt": "Search Atoms docs..."
+  },
+  "openapi": [
+    "/openapi.json"
+  ]
+}

@@ -1,0 +1,247 @@
+---
+title: "Handling Results"
+description: "Feed tool results back to the LLM for natural responses."
+---
+
+After tool execution, results go back to the LLM as "tool" messages. The LLM uses this data to generate a natural response for the user.
+
+## Basic Pattern
+
+```python
+# Execute tools
+results = await self.tool_registry.execute(tool_calls)
+
+# Add each result to context
+for result in results:
+    self.context.add_message({
+        "role": "tool",
+        "tool_call_id": result.tool_call_id,
+        "content": result.content
+    })
+
+# LLM generates response using results
+followup = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True
+)
+```
+
+## Message Format
+
+Tool messages have a specific structure:
+
+```python
+{
+    "role": "tool",
+    "tool_call_id": "call_abc123",  # Must match the original call ID
+    "content": "{\"status\": \"shipped\", \"eta\": \"Tomorrow\"}"
+}
+```
+
+<Note>
+  The `tool_call_id` must match the ID from the original tool call. Mismatched IDs cause errors.
+</Note>
+
+## Result Formatting
+
+### Return Structured Data
+
+Return data the LLM can verbalize:
+
+```python
+@function_tool()
+def get_order_status(self, order_id: str) -> dict:
+    """Get order status."""
+    order = self.db.get_order(order_id)
+    
+    # Good: Structured, complete data
+    return {
+        "status": "shipped",
+        "carrier": "FedEx",
+        "tracking": "1234567890",
+        "eta": "Tomorrow by 5pm"
+    }
+    
+    # Bad: Raw object
+    # return order  # LLM can't verbalize this
+```
+
+### Include Context
+
+Add context that helps the LLM respond naturally:
+
+```python
+@function_tool()
+def search_products(self, query: str) -> dict:
+    """Search products."""
+    products = self.catalog.search(query)
+    
+    return {
+        "query": query,
+        "count": len(products),
+        "products": [
+            {
+                "name": p.name,
+                "price": f"${p.price:.2f}",
+                "in_stock": p.stock > 0
+            }
+            for p in products[:5]  # Limit results
+        ]
+    }
+```
+
+### Handle Empty Results
+
+Let the LLM know when nothing was found:
+
+```python
+@function_tool()
+def get_order(self, order_id: str) -> dict:
+    """Get order details."""
+    order = self.db.get_order(order_id)
+    
+    if not order:
+        return {"found": False, "message": "No order found with this ID"}
+    
+    return {"found": True, "order": order.to_dict()}
+```
+
+### Handle Errors
+
+Return error info for graceful responses:
+
+```python
+@function_tool()
+def book_appointment(self, date: str, time: str) -> dict:
+    """Book an appointment."""
+    try:
+        appointment = self.scheduler.book(date, time)
+        return {
+            "success": True,
+            "appointment_id": appointment.id,
+            "confirmation": f"Booked for {date} at {time}"
+        }
+    except NoAvailabilityError:
+        return {
+            "success": False,
+            "error": "No availability at that time",
+            "alternatives": self.scheduler.get_alternatives(date)
+        }
+```
+
+## JSON Serialization
+
+Results are serialized to JSON:
+
+```python
+for result in results:
+    self.context.add_message({
+        "role": "tool",
+        "tool_call_id": result.tool_call_id,
+        "content": result.content  # Already JSON string
+    })
+```
+
+For custom objects, ensure they're serializable:
+
+```python
+@function_tool()
+def get_customer(self, customer_id: str) -> dict:
+    """Get customer info."""
+    customer = self.db.get_customer(customer_id)
+    
+    # Convert to dict for JSON serialization
+    return {
+        "name": customer.name,
+        "email": customer.email,
+        "tier": customer.tier.value  # Enum to string
+    }
+```
+
+## Multiple Results
+
+Handle multiple tool calls:
+
+```python
+results = await self.tool_registry.execute(tool_calls)
+
+for result in results:
+    self.context.add_message({
+        "role": "tool",
+        "tool_call_id": result.tool_call_id,
+        "content": result.content
+    })
+
+# LLM sees all results and synthesizes a response
+followup = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True
+)
+```
+
+## Complete Example
+
+```python
+class SupportAgent(OutputAgentNode):
+    @function_tool()
+    def get_order_status(self, order_id: str) -> dict:
+        """Get order status."""
+        order = self.db.get_order(order_id)
+        
+        if not order:
+            return {"found": False}
+        
+        return {
+            "found": True,
+            "status": order.status,
+            "items": [item.name for item in order.items],
+            "eta": order.eta or "Unknown"
+        }
+
+    async def generate_response(self):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True,
+            tools=self.tool_schemas
+        )
+        
+        tool_calls = []
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            if chunk.tool_calls:
+                tool_calls.extend(chunk.tool_calls)
+        
+        if tool_calls:
+            results = await self.tool_registry.execute(tool_calls)
+            
+            # Add all results to context
+            for result in results:
+                self.context.add_message({
+                    "role": "tool",
+                    "tool_call_id": result.tool_call_id,
+                    "content": result.content
+                })
+            
+            # LLM generates natural response from results
+            followup = await self.llm.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            
+            async for chunk in followup:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Streaming" icon="water" href="/dev/build/agents/agent-patterns/streaming">
+    Optimize response latency during tool calls.
+  </Card>
+  <Card title="State Management" icon="database" href="/dev/build/agents/agent-patterns/state-management">
+    Persist data across conversation turns.
+  </Card>
+</CardGroup>

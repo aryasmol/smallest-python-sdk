@@ -1,0 +1,239 @@
+---
+title: "Voice & Speech"
+description: "Natural-sounding voices and accurate speech recognition"
+---
+
+# Voice & Speech
+
+Atoms uses state-of-the-art text-to-speech (TTS) and speech-to-text (STT) to create natural, human-like voice experiences.
+
+<CardGroup cols={2}>
+  <Card title="< 300ms Latency" icon="bolt">
+    Industry-leading response times
+  </Card>
+  <Card title="50+ Voices" icon="microphone">
+    Across 20+ languages
+  </Card>
+</CardGroup>
+
+---
+
+## Text-to-Speech (TTS)
+
+TTS converts the agent's text responses into natural-sounding speech.
+
+### Available Voices
+
+We offer a diverse range of voices across different:
+
+- **Genders** — Male, female, and neutral options
+- **Ages** — Young adult, middle-aged, and mature
+- **Styles** — Professional, casual, warm, energetic
+- **Accents** — American, British, Australian, and more
+
+<Frame>
+  <img src="/images/screenshots/voice-gallery.png" alt="Voice Gallery" />
+</Frame>
+
+### Sample Voices
+
+| Voice | Description | Best For |
+|-------|-------------|----------|
+| **Nova** | Warm, professional female | Customer support |
+| **Onyx** | Deep, authoritative male | Corporate, finance |
+| **Shimmer** | Friendly, energetic female | Sales, marketing |
+| **Echo** | Calm, neutral male | Technical support |
+| **Alloy** | Versatile, balanced | General purpose |
+| **Fable** | Expressive, dynamic | Entertainment |
+
+<Tip>
+**Preview before choosing!** In the dashboard, click ▶️ next to any voice to hear a sample.
+</Tip>
+
+### Voice Settings
+
+Fine-tune how your agent sounds:
+
+| Setting | Range | Effect |
+|---------|-------|--------|
+| **Speed** | 0.5x – 2.0x | How fast the agent speaks |
+| **Pitch** | -20% – +20% | Higher or lower voice |
+| **Stability** | 0-100 | Consistency vs expressiveness |
+| **Clarity** | 0-100 | Crispness of speech |
+
+---
+
+## Speech-to-Text (STT)
+
+STT converts the caller's voice into text that the LLM can understand.
+
+### Accuracy
+
+Our STT achieves **95%+ accuracy** in ideal conditions, with intelligent handling of:
+
+- **Accents** — Trained on diverse speech patterns
+- **Background noise** — Filters out ambient sounds
+- **Speaking styles** — Fast, slow, mumbled speech
+- **Terminology** — Industry-specific vocabulary
+
+### Supported Languages
+
+<Tabs>
+  <Tab title="Primary Languages">
+    Full support with highest accuracy:
+    - 🇺🇸 English (US)
+    - 🇬🇧 English (UK)
+    - 🇪🇸 Spanish
+    - 🇫🇷 French
+    - 🇩🇪 German
+    - 🇮🇹 Italian
+    - 🇵🇹 Portuguese
+    - 🇯🇵 Japanese
+    - 🇨🇳 Chinese (Mandarin)
+    - 🇰🇷 Korean
+  </Tab>
+  
+  <Tab title="Additional Languages">
+    Good support:
+    - Dutch
+    - Polish
+    - Russian
+    - Swedish
+    - Norwegian
+    - Danish
+    - Finnish
+    - Arabic
+    - Hindi
+    - And 20+ more
+  </Tab>
+</Tabs>
+
+### Language Detection
+
+By default, Atoms auto-detects the caller's language. You can also:
+
+- Set a **fixed language** for monolingual deployments
+- Enable **multilingual mode** for callers who switch languages
+- Configure **fallback behavior** when detection is uncertain
+
+---
+
+## Latency: Why It Matters
+
+Voice conversations feel natural when responses are **fast**. Delays make conversations feel awkward and robotic.
+
+### Our Performance
+
+| Metric | Atoms | Industry Average |
+|--------|-------|------------------|
+| STT Latency | ~100ms | 200-300ms |
+| LLM Response | ~150ms | 300-500ms |
+| TTS Latency | ~50ms | 100-200ms |
+| **Total** | **< 300ms** | 600-1000ms |
+
+<Info>
+**Why are we faster?** We use optimized models, edge computing, and streaming responses. The agent starts speaking before the full response is generated.
+</Info>
+
+### Streaming Responses
+
+Instead of waiting for the entire response to generate, Atoms streams audio in real-time:
+
+```mermaid
+graph LR
+    A[LLM Generates] -->|Token 1| B[TTS Converts]
+    B -->|Audio 1| C[Plays to Caller]
+    A -->|Token 2| B
+    B -->|Audio 2| C
+    A -->|Token 3| B
+    B -->|Audio 3| C
+```
+
+The caller hears the first words while the rest of the sentence is still being generated!
+
+---
+
+## Quality Expectations
+
+### What Sounds Great
+
+✅ Clear environments (office, home)  
+✅ Native speakers with standard accents  
+✅ Good phone connections (VoIP, mobile)  
+✅ Reasonable speaking pace  
+
+### What May Challenge STT
+
+⚠️ Heavy background noise (construction, crowds)  
+⚠️ Very strong accents or dialects  
+⚠️ Poor phone connections (bad cell signal)  
+⚠️ Multiple people speaking simultaneously  
+
+### Optimizing Quality
+
+- Use **high-quality phone numbers** (avoid cheap VoIP)
+- Configure **noise suppression** settings
+- Test with **real-world conditions**, not just quiet offices
+- Add industry-specific **vocabulary hints**
+
+---
+
+## Custom Voices (Enterprise)
+
+Enterprise customers can:
+
+<CardGroup cols={2}>
+  <Card title="Voice Cloning" icon="clone">
+    Clone a specific voice from audio samples
+  </Card>
+  <Card title="Custom Training" icon="graduation-cap">
+    Train voices on your brand's style
+  </Card>
+</CardGroup>
+
+[Contact Sales](https://smallest.ai/contact) for custom voice options.
+
+---
+
+## Configuring Voice
+
+### In the Dashboard
+
+1. Open your agent
+2. Click **Voice** in the right panel
+3. Browse or search for voices
+4. Click ▶️ to preview
+5. Select your choice
+6. Adjust settings (speed, pitch)
+7. Save
+
+### Via API
+
+```python
+client.agents.update(
+    agent_id="agent_123",
+    voice={
+        "model": "nova",
+        "speed": 1.1,
+        "pitch": 0,
+        "stability": 0.7
+    },
+    stt={
+        "language": "en-US",
+        "auto_detect": True
+    }
+)
+```
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Voice Selection Guide" icon="volume-high" href="/platform/building-agents/config/voice">
+    Choose the perfect voice
+  </Card>
+  <Card title="Voice API Reference" icon="code" href="/dev/build/voice/models">
+    Full voice documentation
+  </Card>
+</CardGroup>

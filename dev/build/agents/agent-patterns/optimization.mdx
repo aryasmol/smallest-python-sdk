@@ -1,0 +1,314 @@
+---
+title: "Optimization"
+description: "Reduce latency, minimize costs, and improve agent performance."
+---
+
+Voice agents need to be fast. Users expect responses within a second. This guide covers techniques to optimize latency, reduce token usage, and lower costs.
+
+## Latency Optimization
+
+### 1. Use Smaller Models
+
+Smaller models respond faster:
+
+| Model | Avg Latency | Quality | Cost |
+|-------|-------------|---------|------|
+| GPT-4o | 800-1200ms | Highest | $$$ |
+| GPT-4o-mini | 300-500ms | High | $ |
+| Llama-3.1-8B (Groq) | 100-200ms | Good | $ |
+| Llama-3.1-70B (Groq) | 200-400ms | High | $ |
+
+```python
+# Fast: Use GPT-4o-mini instead of GPT-4o
+self.llm = OpenAIClient(model="gpt-4o-mini")
+
+# Faster: Use Groq for ultra-low latency
+self.llm = OpenAIClient(
+    model="llama-3.1-8b-instant",
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.getenv("GROQ_API_KEY")
+)
+```
+
+### 2. Limit Response Length
+
+Shorter responses = faster audio playback:
+
+```python
+# Limit tokens in LLM call
+response = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True,
+    max_tokens=150  # Keep responses concise
+)
+
+# Guide in system prompt
+self.context.add_message({
+    "role": "system",
+    "content": "Keep responses under 2 sentences. Be concise."
+})
+```
+
+### 3. Stream Everything
+
+Never wait for complete responses:
+
+```python
+# Good: Stream immediately
+async for chunk in response:
+    if chunk.content:
+        yield chunk.content  # User hears this immediately
+
+# Bad: Wait for full response
+full_response = ""
+async for chunk in response:
+    full_response += chunk.content
+yield full_response  # User waits for everything
+```
+
+### 4. Parallelize Tool Calls
+
+Run independent tools concurrently:
+
+```python
+# Good: Parallel execution (default)
+results = await self.tool_registry.execute(tool_calls, parallel=True)
+
+# Bad: Sequential execution
+results = await self.tool_registry.execute(tool_calls, parallel=False)
+```
+
+### 5. Warm Up Connections
+
+First requests have connection overhead. Warm up on session start:
+
+```python
+async def start(self, init_event, task_manager):
+    await super().start(init_event, task_manager)
+    
+    # Warm up LLM connection with a tiny request
+    try:
+        await self.llm.chat(
+            messages=[{"role": "user", "content": "Hi"}],
+            stream=False,
+            max_tokens=1
+        )
+    except:
+        pass  # Ignore, just warming up
+```
+
+## Token Optimization
+
+### 1. Trim Conversation History
+
+Don't send the entire conversation to the LLM:
+
+```python
+async def generate_response(self):
+    # Keep only recent messages
+    messages = self.context.messages
+    if len(messages) > 20:
+        # Keep system prompt + last 10 exchanges
+        system = [m for m in messages if m["role"] == "system"]
+        recent = messages[-20:]
+        messages = system + recent
+    
+    response = await self.llm.chat(messages=messages, stream=True)
+```
+
+### 2. Summarize History
+
+For long conversations, summarize older content:
+
+```python
+async def _summarize_history(self, messages):
+    """Summarize older messages to reduce tokens."""
+    old_messages = messages[:-10]
+    
+    summary_response = await self.llm.chat(
+        messages=[
+            {"role": "system", "content": "Summarize this conversation in 2-3 sentences."},
+            {"role": "user", "content": str(old_messages)}
+        ],
+        stream=False,
+        max_tokens=100
+    )
+    
+    return {"role": "system", "content": f"Previous conversation summary: {summary_response.content}"}
+```
+
+### 3. Optimize System Prompts
+
+Shorter prompts use fewer tokens:
+
+```python
+# Verbose (wastes tokens)
+"""You are an extremely helpful and friendly customer service 
+representative for Acme Corporation. You should always be polite 
+and professional in all of your responses..."""
+
+# Concise (same effect)
+"""Acme support agent. Helpful, professional, concise responses."""
+```
+
+### 4. Minimize Tool Descriptions
+
+The LLM reads tool schemas every turn:
+
+```python
+# Bad: Verbose description
+@function_tool()
+def get_order_status(self, order_id: str) -> dict:
+    """This function retrieves the current status of a customer order
+    from our database system. It accepts an order ID as input and
+    returns comprehensive information about the order including..."""
+
+# Good: Concise description
+@function_tool()
+def get_order_status(self, order_id: str) -> dict:
+    """Get order status. Returns status and ETA."""
+```
+
+## Cost Optimization
+
+### 1. Use Tiered Models
+
+Route simple queries to cheaper models:
+
+```python
+class TieredAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="tiered-agent")
+        
+        self.simple_llm = OpenAIClient(model="gpt-4o-mini")
+        self.complex_llm = OpenAIClient(model="gpt-4o")
+
+    async def generate_response(self):
+        # Simple queries: cheap model
+        if self._is_simple_query():
+            llm = self.simple_llm
+        else:
+            llm = self.complex_llm
+        
+        response = await llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        # ...
+
+    def _is_simple_query(self):
+        last_msg = self.context.messages[-1]["content"]
+        simple_patterns = ["hello", "thanks", "bye", "yes", "no"]
+        return any(p in last_msg.lower() for p in simple_patterns)
+```
+
+### 2. Cache Common Responses
+
+Cache frequently asked questions:
+
+```python
+import hashlib
+
+class CachedAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="cached-agent")
+        self.cache = {}
+
+    async def generate_response(self):
+        cache_key = self._get_cache_key()
+        
+        if cache_key in self.cache:
+            yield self.cache[cache_key]
+            return
+        
+        response = await self.llm.chat(...)
+        full_response = ""
+        
+        async for chunk in response:
+            if chunk.content:
+                full_response += chunk.content
+                yield chunk.content
+        
+        # Cache the response
+        self.cache[cache_key] = full_response
+
+    def _get_cache_key(self):
+        last_msg = self.context.messages[-1]["content"]
+        return hashlib.md5(last_msg.encode()).hexdigest()
+```
+
+### 3. Batch Tool Calls
+
+Combine related operations:
+
+```python
+# Bad: Multiple tool calls
+get_order(order_id="123")
+get_shipping(order_id="123")
+get_customer(order_id="123")
+
+# Good: One combined tool
+@function_tool()
+def get_order_details(self, order_id: str) -> dict:
+    """Get complete order info including shipping and customer."""
+    order = self.db.get_order(order_id)
+    return {
+        "order": order.to_dict(),
+        "shipping": order.shipping.to_dict(),
+        "customer": order.customer.to_dict()
+    }
+```
+
+## Performance Checklist
+
+- [ ] Using GPT-4o-mini or Groq instead of GPT-4o
+- [ ] Max tokens set to 150-200
+- [ ] System prompt is concise (under 200 tokens)
+- [ ] Tool descriptions are minimal
+- [ ] Streaming enabled for all responses
+- [ ] Conversation history trimmed after 20 messages
+- [ ] Tool calls run in parallel
+- [ ] Common responses cached
+- [ ] Connection warmed up on session start
+
+## Measuring Performance
+
+Track key metrics:
+
+```python
+import time
+
+class InstrumentedAgent(OutputAgentNode):
+    async def generate_response(self):
+        start = time.time()
+        first_chunk_time = None
+        chunks = 0
+        
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in response:
+            if chunk.content:
+                if first_chunk_time is None:
+                    first_chunk_time = time.time() - start
+                    logger.info(f"Time to first chunk: {first_chunk_time*1000:.0f}ms")
+                
+                chunks += 1
+                yield chunk.content
+        
+        total_time = time.time() - start
+        logger.info(f"Total response time: {total_time*1000:.0f}ms, chunks: {chunks}")
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Rate Limits" icon="gauge" href="/dev/build/agents/debugging-testing/rate-limits">
+    Handle API limits gracefully.
+  </Card>
+  <Card title="BYOM" icon="plug" href="/dev/build/agents/agent-configuration/byom">
+    Use faster providers like Groq.
+  </Card>
+</CardGroup>

@@ -1,0 +1,55 @@
+---
+title: "Agents"
+sidebarTitle: "Overview"
+description: "Build real-time voice AI agents."
+---
+
+An agent is a Python class that processes user speech, generates responses with an LLM, and speaks back in real-time.
+
+<Card title="Complete Walkthrough" icon="map" href="/dev/build/agents/building-first-agent/complete-walkthrough">
+  Build a working agent from scratch.
+</Card>
+
+---
+
+## Sections
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="sliders" href="/dev/build/agents/agent-configuration/overview">
+    System prompts, LLM, BYOM, voice.
+  </Card>
+  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools-functions/overview">
+    Define and execute functions.
+  </Card>
+  <Card title="Patterns" icon="diagram-project" href="/dev/build/agents/agent-patterns/overview">
+    Streaming, interrupts, state, multi-agent.
+  </Card>
+  <Card title="Operations" icon="terminal" href="/dev/build/agents/debugging-testing/overview">
+    Testing, logging, optimization.
+  </Card>
+</CardGroup>
+
+---
+
+## Agent Lifecycle
+
+| Stage | Description |
+|-------|-------------|
+| **Connect** | User connects via WebSocket or phone |
+| **Init** | Session created, `start()` called |
+| **Listen** | Platform transcribes speech → `SDKSystemLLMRequestEvent` |
+| **Process** | `generate_response()` yields text chunks |
+| **Speak** | Platform converts text → audio |
+| **Loop** | Repeat until session ends |
+
+---
+
+## What You Handle vs Platform
+
+| You | Platform |
+|-----|----------|
+| Agent logic | Audio streaming |
+| System prompts | Speech-to-text |
+| Tool definitions | Text-to-speech |
+| Business rules | Interruption detection |
+| Conversation flow | Telephony |

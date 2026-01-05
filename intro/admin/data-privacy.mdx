@@ -1,0 +1,248 @@
+---
+title: "Data & Privacy"
+description: "How Atoms handles, stores, and protects your data"
+---
+
+# Data & Privacy
+
+Understanding how your data is handled is important. This page explains what data Atoms collects, how we use it, and how you can control it.
+
+---
+
+## What Data We Collect
+
+### Call Data
+
+| Data Type | Collected | Retention |
+|-----------|-----------|-----------|
+| Call audio | Yes (if recording enabled) | Configurable (7-365 days) |
+| Transcripts | Yes | Configurable (7-365 days) |
+| Call metadata | Yes | 2 years |
+| Caller ID | Yes | 2 years |
+
+### Platform Usage
+
+| Data Type | Collected | Purpose |
+|-----------|-----------|---------|
+| Login events | Yes | Security & analytics |
+| API requests | Yes | Debugging & billing |
+| Feature usage | Yes | Product improvement |
+| Error logs | Yes | Debugging |
+
+### Knowledge Base
+
+| Data Type | Storage | Processing |
+|-----------|---------|------------|
+| Documents | Encrypted at rest | Chunked and embedded |
+| Text content | Encrypted at rest | Used for retrieval |
+| Embeddings | Encrypted at rest | Similarity search |
+
+---
+
+## How We Use Your Data
+
+### Agent Functionality
+
+Your data is used to power your agents:
+
+- **Call audio** → Speech recognition
+- **Transcripts** → LLM context
+- **Knowledge base** → Answer generation
+- **Tools** → Action execution
+
+### Platform Operations
+
+We use data to:
+- Process billing
+- Provide support
+- Debug issues
+- Improve the product
+- Prevent fraud
+
+### What We Don't Do
+
+❌ Sell your data to third parties  
+❌ Use your data to train our models without consent  
+❌ Share individual data across customers  
+❌ Access your data without proper authorization  
+
+---
+
+## Data Retention
+
+### Default Retention
+
+| Data Type | Default | Configurable |
+|-----------|---------|--------------|
+| Call recordings | 90 days | ✅ 7-365 days |
+| Transcripts | 90 days | ✅ 7-365 days |
+| Analytics | 2 years | ❌ |
+| Logs | 30 days | ❌ |
+| Deleted accounts | 30 days | ❌ |
+
+### Configure Retention
+
+<Steps>
+  <Step title="Go to Settings">
+    **Settings → Privacy → Data Retention**
+  </Step>
+  <Step title="Adjust Periods">
+    Set retention for recordings and transcripts
+  </Step>
+  <Step title="Save">
+    Changes apply to new data immediately
+  </Step>
+</Steps>
+
+<Warning>
+**Shorter retention may affect features.** Some analytics and replay features require data to be retained.
+</Warning>
+
+---
+
+## Data Location
+
+### Where Data Is Stored
+
+| Region | Data Center | Available |
+|--------|-------------|-----------|
+| US | AWS us-east-1, us-west-2 | ✅ All plans |
+| EU | AWS eu-west-1 | ✅ Pro+ |
+| APAC | AWS ap-southeast-1 | ✅ Enterprise |
+
+### Data Residency (Enterprise)
+
+Enterprise customers can select a specific region for data storage to meet regulatory requirements (GDPR, etc.).
+
+---
+
+## Your Rights
+
+### Access Your Data
+
+You can access all your data at any time:
+
+1. **Dashboard** — View recordings, transcripts, analytics
+2. **API** — Export data programmatically
+3. **Bulk Export** — Request full data export
+
+### Export Your Data
+
+Export your data in standard formats:
+
+```python
+export = client.data.export(
+    include=["recordings", "transcripts", "agents", "contacts"],
+    format="json"  # or "csv"
+)
+```
+
+### Delete Your Data
+
+You can delete specific data:
+
+- **Recordings** — Delete individual or bulk
+- **Transcripts** — Delete with recordings
+- **Agents** — Delete agents and their data
+- **Account** — Full account deletion
+
+---
+
+## Third-Party Processors
+
+We use trusted processors to deliver our service:
+
+| Processor | Purpose | Data Shared |
+|-----------|---------|-------------|
+| AWS | Infrastructure | All (encrypted) |
+| OpenAI | LLM processing | Transcripts (during call) |
+| ElevenLabs | Voice synthesis | Text responses |
+| Stripe | Payments | Billing info only |
+
+<Info>
+**LLM Data:** Transcript data sent to LLM providers is not used for training and is deleted after processing.
+</Info>
+
+---
+
+## GDPR Compliance
+
+For EU users and customers, we comply with GDPR:
+
+### Data Subject Rights
+
+| Right | How to Exercise |
+|-------|-----------------|
+| **Access** | Settings → Privacy → Export Data |
+| **Rectification** | Edit data in dashboard or via API |
+| **Erasure** | Settings → Privacy → Delete Data |
+| **Portability** | Export in JSON/CSV format |
+| **Objection** | Contact privacy@smallest.ai |
+
+### Legal Basis
+
+| Processing | Legal Basis |
+|------------|-------------|
+| Service delivery | Contract performance |
+| Billing | Contract + legal obligation |
+| Analytics | Legitimate interest |
+| Marketing | Consent |
+
+### Data Processing Agreement
+
+Enterprise customers receive a DPA covering:
+- Processor obligations
+- Sub-processor list
+- Data transfer mechanisms
+- Security commitments
+
+---
+
+## CCPA Compliance
+
+For California residents:
+
+- **Right to Know** — What data we collect
+- **Right to Delete** — Request data deletion
+- **Right to Opt-Out** — We don't sell data
+- **Non-Discrimination** — Equal service regardless
+
+To exercise rights: privacy@smallest.ai
+
+---
+
+## HIPAA Compliance
+
+For healthcare customers handling PHI:
+
+- **BAA Available** — Business Associate Agreement
+- **PHI Protection** — Enhanced security controls
+- **Audit Logging** — Detailed access logs
+- **Encryption** — Additional safeguards
+
+<Info>
+HIPAA features require Enterprise plan with BAA. Contact sales@smallest.ai
+</Info>
+
+---
+
+## Privacy Settings
+
+Control your privacy preferences:
+
+| Setting | Options | Default |
+|---------|---------|---------|
+| Call recording | On/Off | Off |
+| Recording consent | Message/None | None |
+| Data retention | 7-365 days | 90 days |
+| Analytics sharing | On/Off | On |
+
+---
+
+## Contact
+
+For privacy-related questions:
+
+- **Email:** privacy@smallest.ai
+- **Data requests:** Through dashboard or email
+- **Response time:** Within 30 days (GDPR)

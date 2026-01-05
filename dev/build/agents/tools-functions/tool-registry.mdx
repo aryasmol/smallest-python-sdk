@@ -1,0 +1,201 @@
+---
+title: "Tool Registry"
+description: "Discover tools and generate LLM-compatible schemas."
+---
+
+The Tool Registry scans your agent for methods decorated with `@function_tool`, validates them, and generates schemas in the format LLMs expect.
+
+## Setup
+
+```python
+from smallestai.atoms.agent.tools.registry import ToolRegistry
+
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        
+        # Create and configure registry
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.discover(self)
+        
+        # Get schemas for LLM
+        self.tool_schemas = self.tool_registry.get_schemas()
+```
+
+## How It Works
+
+```
+1. discover(self) scans methods with @function_tool
+   ↓
+2. Validates type hints and docstrings
+   ↓
+3. get_schemas() returns OpenAI-format tool definitions
+   ↓
+4. Pass schemas to LLM.chat(tools=...)
+```
+
+## API Reference
+
+### `ToolRegistry`
+
+| Method | Description |
+|--------|-------------|
+| `discover(obj)` | Scan object for `@function_tool` methods |
+| `get_schemas()` | Return list of OpenAI-format tool schemas |
+| `execute(tool_calls)` | Execute tool calls and return results |
+
+### `discover(obj)`
+
+Scans an object for decorated methods:
+
+```python
+registry = ToolRegistry()
+registry.discover(self)  # Scans the agent instance
+```
+
+<Note>
+  Call `discover()` in `__init__` before the agent processes any requests.
+</Note>
+
+### `get_schemas()`
+
+Returns tool schemas for the LLM:
+
+```python
+schemas = registry.get_schemas()
+# Returns: [{
+#   "type": "function",
+#   "function": {
+#     "name": "get_order_status",
+#     "description": "Get the current status of an order.",
+#     "parameters": {...}
+#   }
+# }]
+```
+
+### `execute(tool_calls)`
+
+Runs tool calls and returns results:
+
+```python
+results = await registry.execute(tool_calls)
+# Returns: [
+#   ToolResult(tool_call_id="...", content="...")
+# ]
+```
+
+## Complete Flow
+
+```python
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
+        
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.discover(self)
+        self.tool_schemas = self.tool_registry.get_schemas()
+
+    @function_tool()
+    def get_order_status(self, order_id: str) -> dict:
+        """Get order status."""
+        return {"status": "shipped", "eta": "Tomorrow"}
+
+    async def generate_response(self):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True,
+            tools=self.tool_schemas  # Pass schemas
+        )
+        
+        tool_calls = []
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            if chunk.tool_calls:
+                tool_calls.extend(chunk.tool_calls)
+        
+        if tool_calls:
+            # Execute via registry
+            results = await self.tool_registry.execute(tool_calls)
+            
+            # Add results to context
+            for result in results:
+                self.context.add_message({
+                    "role": "tool",
+                    "tool_call_id": result.tool_call_id,
+                    "content": result.content
+                })
+            
+            # Follow-up response
+            followup = await self.llm.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            
+            async for chunk in followup:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## Schema Output
+
+For a tool like:
+
+```python
+@function_tool()
+def get_weather(self, city: str, units: str = "celsius") -> dict:
+    """Get weather for a city.
+    
+    Args:
+        city: City name, e.g. "San Francisco"
+        units: Temperature units
+    """
+    pass
+```
+
+The registry generates:
+
+```json
+{
+  "type": "function",
+  "function": {
+    "name": "get_weather",
+    "description": "Get weather for a city.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "City name, e.g. \"San Francisco\""
+        },
+        "units": {
+          "type": "string",
+          "description": "Temperature units"
+        }
+      },
+      "required": ["city"]
+    }
+  }
+}
+```
+
+## Troubleshooting
+
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| Tool not discovered | Missing `@function_tool()` | Add decorator |
+| Missing schema field | No docstring | Add docstring with Args |
+| Tool not executed | Wrong `tool_call_id` | Ensure IDs match |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Executing Tools" icon="play" href="/dev/build/agents/tools-functions/executing-tools">
+    Handle tool calls in the response loop.
+  </Card>
+  <Card title="Handling Results" icon="arrows-rotate" href="/dev/build/agents/tools-functions/tool-context">
+    Feed results back to the LLM.
+  </Card>
+</CardGroup>

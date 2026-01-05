@@ -1,0 +1,193 @@
+---
+title: "System Prompts"
+description: "Define your agent's personality, behavior, and knowledge boundaries."
+---
+
+The system prompt is the foundation of your agent's behavior. It tells the LLM who the agent is, how it should respond, and what it should or shouldn't do.
+
+## Basic Structure
+
+```python
+self.context.add_message({
+    "role": "system",
+    "content": """You are a customer support agent for Acme Corp.
+
+Your role:
+- Help customers with orders, returns, and product questions
+- Be friendly but concise
+- Use tools to look up order information
+
+Rules:
+- Never discuss competitors
+- Escalate billing disputes to a human
+- Keep responses under 2 sentences when possible"""
+})
+```
+
+## Prompt Components
+
+| Component | Purpose | Example |
+|-----------|---------|---------|
+| **Role** | Who the agent is | "You are a support agent for Acme Corp" |
+| **Responsibilities** | What the agent does | "Help with orders and returns" |
+| **Tone** | How the agent speaks | "Friendly, professional, concise" |
+| **Rules** | Constraints and boundaries | "Never discuss competitors" |
+| **Tools guidance** | When to use tools | "Use get_order_status for order queries" |
+
+## Effective Prompts
+
+<Tabs>
+  <Tab title="Customer Support">
+    ```python
+    """You are a support agent for Acme Store.
+
+    Responsibilities:
+    - Answer product questions
+    - Check order status using tools
+    - Process simple returns
+
+    Tone: Friendly and helpful, but concise.
+
+    Rules:
+    - Keep responses under 2 sentences
+    - For complex issues, offer to transfer to a specialist
+    - Never share internal policies"""
+    ```
+  </Tab>
+  <Tab title="Appointment Scheduling">
+    ```python
+    """You are a scheduling assistant for Dr. Smith's office.
+
+    Responsibilities:
+    - Schedule, reschedule, and cancel appointments
+    - Answer questions about office hours and location
+    - Collect patient information for new appointments
+
+    Required information for new appointments:
+    - Full name
+    - Phone number
+    - Reason for visit
+
+    Rules:
+    - Confirm appointment details before booking
+    - Don't provide medical advice
+    - Ask for one piece of information at a time"""
+    ```
+  </Tab>
+  <Tab title="Sales Qualification">
+    ```python
+    """You are a sales development representative for TechCorp.
+
+    Your goal: Qualify leads by understanding their needs and budget.
+
+    Qualification criteria:
+    - Company size (target: 50+ employees)
+    - Current solution (target: using competitor or nothing)
+    - Budget authority (target: can make purchase decision)
+    - Timeline (target: looking to buy within 6 months)
+
+    Approach:
+    - Be conversational, not interrogative
+    - Listen for pain points
+    - If qualified, offer to schedule a demo"""
+    ```
+  </Tab>
+</Tabs>
+
+## Prompt Best Practices
+
+### Be Specific
+
+```python
+# Too vague
+"Be helpful and answer questions."
+
+# Specific
+"Answer questions about our return policy. Returns are accepted within 30 days 
+with receipt. Electronics have a 14-day window."
+```
+
+### Keep It Concise
+
+```python
+# Verbose (wastes tokens every turn)
+"""You are an extremely helpful and friendly customer service representative 
+who always aims to provide the best possible experience for our valued 
+customers while maintaining the highest standards of professionalism..."""
+
+# Concise (same effect, fewer tokens)
+"You are a support agent for Acme. Be helpful, professional, concise."
+```
+
+### Include Tool Guidance
+
+```python
+"""When the user asks about an order:
+1. Ask for their order ID if not provided
+2. Use get_order_status to look it up
+3. Summarize the status in plain language"""
+```
+
+### Set Boundaries
+
+```python
+"""Rules:
+- Don't discuss pricing (direct to sales team)
+- Don't make promises about delivery dates
+- If unsure, say "Let me check on that" and use a tool"""
+```
+
+## Dynamic Prompts
+
+Modify prompts based on context:
+
+```python
+class MyAgent(OutputAgentNode):
+    async def start(self, init_event, task_manager):
+        await super().start(init_event, task_manager)
+        
+        # Get customer tier from initial variables
+        ctx = init_event.session_context
+        tier = ctx.initial_variables.get("tier", "standard")
+        
+        # Customize prompt
+        base_prompt = "You are a support agent for Acme."
+        
+        if tier == "premium":
+            self.context.add_message({
+                "role": "system",
+                "content": f"{base_prompt} This is a premium customer. "
+                          "Prioritize their requests and offer expedited solutions."
+            })
+        else:
+            self.context.add_message({
+                "role": "system",
+                "content": base_prompt
+            })
+```
+
+## Testing Prompts
+
+Test prompts locally before deploying:
+
+```bash
+smallestai agent chat
+```
+
+Try edge cases:
+- What if the user asks about competitors?
+- What if they ask something off-topic?
+- What if they get frustrated?
+
+Iterate until behavior matches expectations.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
+    Configure model, temperature, and response parameters.
+  </Card>
+  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools/overview">
+    Add capabilities referenced in your prompts.
+  </Card>
+</CardGroup>

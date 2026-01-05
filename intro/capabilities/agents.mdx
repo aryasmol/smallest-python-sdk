@@ -1,0 +1,198 @@
+---
+title: "Agents Explained"
+description: "Everything you need to know about AI voice agents"
+---
+
+# What Are Agents?
+
+Agents are the core of Atoms. They're AI-powered voice assistants that can have natural phone conversations with your customers, understand their needs, and take actions on their behalf.
+
+<Frame>
+  <img src="/images/diagrams/agent-overview.png" alt="Agent Overview" />
+</Frame>
+
+---
+
+## How Agents Work
+
+When someone calls an agent, here's what happens:
+
+```mermaid
+graph LR
+    A[Caller] -->|Speaks| B[STT]
+    B -->|Text| C[LLM]
+    C -->|Response| D[TTS]
+    D -->|Audio| A
+    C -.->|Optional| E[Tools/APIs]
+    C -.->|Optional| F[Knowledge Base]
+```
+
+<Steps>
+  <Step title="Speech to Text (STT)">
+    The caller's voice is transcribed to text in real-time using advanced speech recognition.
+  </Step>
+  <Step title="LLM Processing">
+    The text is sent to a large language model (GPT-4, Claude, etc.) along with context, conversation history, and your instructions.
+  </Step>
+  <Step title="Tool Execution (Optional)">
+    If the agent needs to take an action (check an order, book an appointment), it calls the appropriate tool/API.
+  </Step>
+  <Step title="Text to Speech (TTS)">
+    The LLM's response is converted back to natural-sounding speech and played to the caller.
+  </Step>
+</Steps>
+
+<Info>
+**This all happens in milliseconds.** Our optimized pipeline delivers responses in under 300ms, making conversations feel natural.
+</Info>
+
+---
+
+## What Agents Can Do
+
+<CardGroup cols={2}>
+  <Card title="Answer Questions" icon="question">
+    Use knowledge bases to answer FAQs, product questions, and support inquiries
+  </Card>
+  <Card title="Take Actions" icon="bolt">
+    Book appointments, check order status, update records, process payments
+  </Card>
+  <Card title="Qualify Leads" icon="filter">
+    Ask qualifying questions and score leads before routing to sales
+  </Card>
+  <Card title="Transfer Calls" icon="phone-arrow-right">
+    Seamlessly hand off to human agents when needed
+  </Card>
+  <Card title="Collect Information" icon="clipboard-list">
+    Gather structured data through natural conversation
+  </Card>
+  <Card title="Run Surveys" icon="poll-people">
+    Conduct post-call surveys, NPS collection, and feedback
+  </Card>
+</CardGroup>
+
+---
+
+## Agent Types
+
+Atoms offers two types of agents, each optimized for different use cases:
+
+<Tabs>
+  <Tab title="Single Prompt">
+    ### Single Prompt Agents
+    
+    Flexible, conversational agents that follow high-level instructions.
+    
+    **Best for:**
+    - Open-ended conversations
+    - Complex problem-solving
+    - When you can't predict every scenario
+    
+    **How it works:**
+    You provide a system prompt describing the agent's role, personality, and capabilities. The LLM handles the conversation flow dynamically.
+    
+    ```text
+    You are a helpful customer support agent for TechCorp.
+    You help customers with billing questions, technical issues,
+    and product information. Be friendly and professional.
+    ```
+    
+    <Tip>
+    **Recommended for most use cases.** Single Prompt agents are more flexible and handle edge cases better.
+    </Tip>
+  </Tab>
+  
+  <Tab title="Convo Flow">
+    ### Convo Flow Agents
+    
+    Scripted agents that follow a predefined conversation structure.
+    
+    **Best for:**
+    - Compliance-heavy industries
+    - Strict scripts that must be followed
+    - Predictable, repeatable interactions
+    
+    **How it works:**
+    You define each step of the conversation, including what to say, what questions to ask, and how to handle responses.
+    
+    ```yaml
+    Step 1: Greeting
+      Say: "Hello! Thanks for calling TechCorp. How can I help?"
+      Wait for: response
+      
+    Step 2: Identify Issue
+      Say: "I understand. Let me help with that."
+      If: billing → go to Step 3
+      If: technical → go to Step 4
+    ```
+  </Tab>
+</Tabs>
+
+**Not sure which to choose?** See our [Agent Types Comparison](/intro/capabilities/agent-types).
+
+---
+
+## Real-World Examples
+
+<AccordionGroup>
+  <Accordion title="Customer Support Agent" icon="headset">
+    **Use case:** Handle inbound support calls 24/7
+    
+    **Capabilities:**
+    - Answer product questions using knowledge base
+    - Check order status via API
+    - Create support tickets in Zendesk
+    - Transfer to human for complex issues
+    
+    **Results:** 60% of calls resolved without human intervention
+  </Accordion>
+  
+  <Accordion title="Appointment Booking Agent" icon="calendar">
+    **Use case:** Let customers book appointments by phone
+    
+    **Capabilities:**
+    - Check calendar availability (Google Calendar, Outlook)
+    - Book available time slots
+    - Send confirmation emails
+    - Handle rescheduling and cancellations
+    
+    **Results:** 85% booking completion rate
+  </Accordion>
+  
+  <Accordion title="Lead Qualification Agent" icon="chart-line">
+    **Use case:** Qualify inbound leads before routing to sales
+    
+    **Capabilities:**
+    - Ask qualifying questions (budget, timeline, decision maker)
+    - Score leads based on responses
+    - Book meetings on rep's calendar
+    - Log call details to Salesforce
+    
+    **Results:** Sales team focuses on highest-quality leads
+  </Accordion>
+  
+  <Accordion title="Payment Reminder Agent" icon="credit-card">
+    **Use case:** Outbound calls to collect overdue payments
+    
+    **Capabilities:**
+    - Call customers with overdue balances
+    - Explain amount owed and due date
+    - Process payments over the phone
+    - Set up payment plans if needed
+    
+    **Results:** 40% increase in on-time payments
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Getting Started
+
+<CardGroup cols={2}>
+  <Card title="Build Your First Agent" icon="rocket" href="/intro/getting-started/business-quickstart">
+    5-minute quickstart (no code)
+  </Card>
+  <Card title="Build with Code" icon="code" href="/intro/getting-started/developer-quickstart">
+    10-minute developer quickstart
+  </Card>
+</CardGroup>

@@ -1,0 +1,215 @@
+---
+title: "Bring Your Own Model (BYOM)"
+description: "Use any LLM provider with the Atoms SDK."
+---
+
+The Atoms SDK supports any OpenAI-compatible LLM. This means you can use Groq, Together.ai, Anthropic (via proxy), local models like Ollama, or any custom endpoint.
+
+## How It Works
+
+The `OpenAIClient` accepts a `base_url` parameter that redirects API calls to any compatible endpoint:
+
+```python
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+# Default: OpenAI
+llm = OpenAIClient(model="gpt-4o-mini")
+
+# Custom provider: Groq
+llm = OpenAIClient(
+    model="llama-3.1-70b-versatile",
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.getenv("GROQ_API_KEY")
+)
+```
+
+## Supported Providers
+
+Any provider with an OpenAI-compatible API works:
+
+| Provider | Base URL | Models |
+|----------|----------|--------|
+| [OpenAI](https://platform.openai.com) | (default) | gpt-4o, gpt-4o-mini, gpt-3.5-turbo |
+| [Groq](https://console.groq.com) | `https://api.groq.com/openai/v1` | llama-3.1-70b, llama-3.1-8b, mixtral |
+| [Together.ai](https://together.ai) | `https://api.together.xyz/v1` | llama-3, mistral, qwen |
+| [Fireworks](https://fireworks.ai) | `https://api.fireworks.ai/inference/v1` | llama-3, mixtral |
+| [Anyscale](https://anyscale.com) | `https://api.endpoints.anyscale.com/v1` | llama-3, mistral |
+| [OpenRouter](https://openrouter.ai) | `https://openrouter.ai/api/v1` | Multiple providers |
+
+## Local Models
+
+Run models locally with zero cloud dependency:
+
+### Ollama
+
+```bash
+# Install Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull a model
+ollama pull llama3
+
+# Start the server (runs on port 11434)
+ollama serve
+```
+
+```python
+llm = OpenAIClient(
+    model="llama3",
+    base_url="http://localhost:11434/v1"
+)
+```
+
+### vLLM
+
+```bash
+# Install vLLM
+pip install vllm
+
+# Start the server
+python -m vllm.entrypoints.openai.api_server \
+    --model meta-llama/Llama-3-8B-Instruct \
+    --port 8000
+```
+
+```python
+llm = OpenAIClient(
+    model="meta-llama/Llama-3-8B-Instruct",
+    base_url="http://localhost:8000/v1"
+)
+```
+
+### LM Studio
+
+1. Download [LM Studio](https://lmstudio.ai/)
+2. Load a model
+3. Start the local server (Settings → Local Server)
+
+```python
+llm = OpenAIClient(
+    model="local-model",
+    base_url="http://localhost:1234/v1"
+)
+```
+
+## Provider-Specific Examples
+
+### Groq (Ultra-Low Latency)
+
+Groq offers the fastest inference for open-source models:
+
+```python
+import os
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+class FastAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="fast-agent")
+        
+        self.llm = OpenAIClient(
+            model="llama-3.1-70b-versatile",
+            base_url="https://api.groq.com/openai/v1",
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.5,
+            max_tokens=200
+        )
+```
+
+### Together.ai (Wide Model Selection)
+
+```python
+self.llm = OpenAIClient(
+    model="meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+    base_url="https://api.together.xyz/v1",
+    api_key=os.getenv("TOGETHER_API_KEY")
+)
+```
+
+### Azure OpenAI
+
+Azure uses a different URL format:
+
+```python
+self.llm = OpenAIClient(
+    model="gpt-4",  # Your deployment name
+    base_url="https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
+    api_key=os.getenv("AZURE_OPENAI_API_KEY")
+)
+```
+
+<Note>
+  Azure OpenAI requires the `api-version` query parameter. You may need to append `?api-version=2024-02-15-preview` to your base URL.
+</Note>
+
+## Fallback Strategies
+
+Combine providers for reliability:
+
+```python
+class ResilientAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="resilient-agent")
+        
+        # Primary: Fast but may have rate limits
+        self.primary_llm = OpenAIClient(
+            model="llama-3.1-70b-versatile",
+            base_url="https://api.groq.com/openai/v1",
+            api_key=os.getenv("GROQ_API_KEY")
+        )
+        
+        # Fallback: Reliable but slower
+        self.fallback_llm = OpenAIClient(model="gpt-4o-mini")
+
+    async def generate_response(self):
+        try:
+            response = await self.primary_llm.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            async for chunk in response:
+                if chunk.content:
+                    yield chunk.content
+                    
+        except Exception as e:
+            logger.warning(f"Primary LLM failed: {e}, using fallback")
+            
+            response = await self.fallback_llm.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            async for chunk in response:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## Requirements for Compatibility
+
+Your LLM endpoint must support:
+
+| Feature | Required | Notes |
+|---------|----------|-------|
+| `/chat/completions` | Yes | Standard OpenAI endpoint |
+| Streaming | Yes | `stream=True` must work |
+| Tool calling | For tools | OpenAI-format function calling |
+| JSON response format | Optional | For structured output |
+
+## Troubleshooting
+
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| Connection refused | Server not running | Start your local server |
+| 401 Unauthorized | Bad API key | Check env var name and value |
+| Model not found | Wrong model name | Check provider's model list |
+| No streaming | Provider doesn't support | Switch to a compatible provider |
+| Tool calls ignored | Provider doesn't support tools | Use OpenAI or Groq |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="LLM Settings" icon="sliders" href="/dev/build/agents/agent-configuration/llm-settings">
+    Configure temperature, max tokens, and more.
+  </Card>
+  <Card title="Complete Walkthrough" icon="rocket" href="/dev/build/agents/building-first-agent/complete-walkthrough">
+    Build your first agent with BYOM.
+  </Card>
+</CardGroup>

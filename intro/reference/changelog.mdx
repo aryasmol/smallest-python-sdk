@@ -1,0 +1,181 @@
+---
+title: "Changelog"
+description: "Latest updates, features, and improvements to Atoms"
+---
+
+# Changelog
+
+Stay up to date with the latest changes to Atoms. We ship updates weekly.
+
+<Info>
+**Subscribe to updates:** [atoms.smallest.ai/changelog](https://atoms.smallest.ai/changelog) or follow us on [Twitter](https://twitter.com/smallest_ai).
+</Info>
+
+---
+
+## January 2024
+
+### January 15, 2024
+
+<CardGroup cols={1}>
+  <Card title="🚀 New Feature: Campaign Analytics V2">
+    Complete redesign of campaign analytics with real-time dashboards, conversion tracking, and exportable reports.
+    
+    - New metrics: connection rate, completion rate, conversion rate
+    - Drill-down by time, agent, and contact segment
+    - Scheduled report emails
+  </Card>
+</CardGroup>
+
+**Improvements:**
+- Reduced average latency by 15% with new caching layer
+- Knowledge Base now supports markdown files
+- Improved voice quality for Australian English
+
+**Bug Fixes:**
+- Fixed issue where campaign scheduling ignored DST transitions
+- Resolved rare race condition in concurrent API calls
+- Fixed transcript timestamps in Safari
+
+---
+
+### January 8, 2024
+
+<CardGroup cols={1}>
+  <Card title="🎙️ New Voices: 5 New Realistic Voices">
+    Added 5 new ultra-realistic voices trained on higher-quality data:
+    
+    - **Aurora** — Warm, professional female
+    - **Orion** — Confident, energetic male
+    - **Luna** — Calm, reassuring female
+    - **Atlas** — Deep, authoritative male
+    - **Nova+ ** — Enhanced version of Nova with better expressiveness
+  </Card>
+</CardGroup>
+
+**Improvements:**
+- API rate limits increased for Pro users (100 → 200 req/s)
+- Dashboard performance improvements (50% faster load times)
+- Better error messages for tool configuration issues
+
+**Bug Fixes:**
+- Fixed issue with long transcripts being truncated
+- Resolved webhook retry logic for 500 errors
+- Fixed timezone display in analytics
+
+---
+
+## December 2023
+
+### December 18, 2023
+
+<CardGroup cols={1}>
+  <Card title="🔗 New Integration: HubSpot V2">
+    Completely rebuilt HubSpot integration with bi-directional sync:
+    
+    - Real-time contact sync
+    - Automatic call logging to contact timeline
+    - Deal stage updates based on call outcomes
+    - Meeting booking directly from calls
+  </Card>
+</CardGroup>
+
+**Improvements:**
+- Knowledge Base search accuracy improved by 20%
+- Added support for PDF tables and images
+- New voice preview player in dashboard
+
+**Bug Fixes:**
+- Fixed issue with special characters in tool responses
+- Resolved memory leak in long-running campaigns
+- Fixed pagination in API list endpoints
+
+---
+
+### December 4, 2023
+
+<CardGroup cols={1}>
+  <Card title="⚡ Performance: Sub-200ms Latency">
+    Major infrastructure upgrade achieves sub-200ms response times:
+    
+    - New edge nodes in 5 additional regions
+    - Optimized STT streaming pipeline
+    - Improved TTS caching
+  </Card>
+</CardGroup>
+
+**Improvements:**
+- Added `gpt-4-turbo` as LLM option
+- Improved handling of background noise
+- Better support for accented speech
+
+**Breaking Changes:**
+- Deprecated `v1/calls/dial` endpoint (use `v1/calls` instead)
+- Webhook payload format updated (see migration guide)
+
+---
+
+## November 2023
+
+### November 20, 2023
+
+<CardGroup cols={1}>
+  <Card title="🔒 Enterprise: SOC 2 Type II Certified">
+    Atoms is now SOC 2 Type II certified, meeting the highest security standards:
+    
+    - Annual audits by independent third party
+    - Comprehensive security controls
+    - Audit report available upon request
+  </Card>
+</CardGroup>
+
+**New Features:**
+- IP allowlisting for API keys (Enterprise)
+- Audit logs with 1-year retention (Enterprise)
+- Custom data retention policies
+
+---
+
+### November 6, 2023
+
+<CardGroup cols={1}>
+  <Card title="📞 New Feature: Call Transfer V2">
+    Enhanced call transfer with warm handoff and briefing:
+    
+    - Warm transfer with agent briefing
+    - Transfer to SIP endpoints
+    - Conference calls with multiple parties
+    - Transfer analytics
+  </Card>
+</CardGroup>
+
+**Improvements:**
+- Dashboard redesign with dark mode
+- Improved mobile responsiveness
+- Better code examples in docs
+
+---
+
+## How to Get Updates
+
+<CardGroup cols={3}>
+  <Card title="Changelog RSS" icon="rss" href="https://atoms.smallest.ai/changelog.rss">
+    Subscribe via RSS
+  </Card>
+  <Card title="Twitter" icon="twitter" href="https://twitter.com/smallest_ai">
+    Follow @smallest_ai
+  </Card>
+  <Card title="Discord" icon="discord" href="https://discord.gg/smallest">
+    Join community
+  </Card>
+</CardGroup>
+
+---
+
+## Suggest Features
+
+Have an idea? We'd love to hear it:
+
+1. **Vote on features:** [feedback.smallest.ai](https://feedback.smallest.ai)
+2. **Discord:** Share in #feature-requests
+3. **Email:** product@smallest.ai

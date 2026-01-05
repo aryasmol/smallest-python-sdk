@@ -1,0 +1,58 @@
+---
+title: "Operations"
+sidebarTitle: "Overview"
+description: "Test, monitor, optimize, and troubleshoot your agents."
+---
+
+Ship reliable agents by testing locally, adding observability, optimizing performance, and knowing how to troubleshoot issues.
+
+<Card title="Start Here" icon="play" href="/dev/build/agents/debugging-testing/local-testing">
+  Begin with Local Testing to iterate quickly.
+</Card>
+
+---
+
+## Pages
+
+<CardGroup cols={2}>
+  <Card title="Local Testing" icon="laptop" href="/dev/build/agents/debugging-testing/local-testing">
+    Run and test agents on your machine.
+  </Card>
+  <Card title="Logging & Observability" icon="chart-line" href="/dev/build/agents/debugging-testing/logging-observability">
+    Structured logs and performance metrics.
+  </Card>
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/agent-patterns/optimization">
+    Reduce latency, tokens, and costs.
+  </Card>
+  <Card title="Rate Limits" icon="shield" href="/dev/build/agents/debugging-testing/rate-limits">
+    Handle API limits and track usage.
+  </Card>
+  <Card title="Troubleshooting" icon="life-ring" href="/dev/build/agents/debugging-testing/common-issues">
+    Fix common issues step-by-step.
+  </Card>
+</CardGroup>
+
+---
+
+## Development Workflow
+
+| Stage | Action | Tool |
+|-------|--------|------|
+| 1. **Code** | Write agent locally | IDE |
+| 2. **Test** | Interactive chat | `smallestai agent chat` |
+| 3. **Debug** | Check logs | Structured logging |
+| 4. **Optimize** | Profile performance | Metrics |
+| 5. **Deploy** | Push to staging | CLI |
+| 6. **Monitor** | Watch production | Observability |
+
+---
+
+## Common Issues Quick Reference
+
+| Issue | Likely Cause | Solution |
+|-------|--------------|----------|
+| Agent not responding | API error | Check API keys, logs |
+| Slow responses | Large history | Trim old messages |
+| Tools not executing | Schema mismatch | Verify decorator setup |
+| Repeated responses | Context loop | Check message handling |
+| Rate limit errors | Too many requests | Add retry logic, fallback |

@@ -1,0 +1,218 @@
+---
+title: "Streaming"
+description: "Stream responses to minimize latency and improve user experience."
+---
+
+Streaming sends response chunks to the user as they're generated, rather than waiting for the complete response. For voice agents, this is essential — users hear the first words immediately instead of waiting in silence.
+
+## Why Streaming Matters
+
+| Approach | Time to First Audio | User Experience |
+|----------|---------------------|-----------------|
+| Non-streaming | 800–1500ms | Awkward silence, then full response |
+| Streaming | 200–400ms | Natural conversation flow |
+
+## Basic Streaming
+
+The `generate_response()` method is an async generator. Each `yield` sends a chunk to the platform for immediate speech synthesis:
+
+```python
+async def generate_response(self):
+    response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True  # Required for streaming
+    )
+    
+    async for chunk in response:
+        if chunk.content:
+            yield chunk.content  # Sent to TTS immediately
+```
+
+## Streaming with Tools
+
+When tool calls occur, stream the initial response, execute tools, then stream the follow-up:
+
+```python
+async def generate_response(self):
+    response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True,
+        tools=self.tool_schemas
+    )
+    
+    tool_calls = []
+    
+    # Stream first response
+    async for chunk in response:
+        if chunk.content:
+            yield chunk.content
+        if chunk.tool_calls:
+            tool_calls.extend(chunk.tool_calls)
+    
+    # Handle tools if present
+    if tool_calls:
+        yield " Let me check that for you. "
+        
+        results = await self.tool_registry.execute(tool_calls)
+        
+        for result in results:
+            self.context.add_message({
+                "role": "tool",
+                "tool_call_id": result.tool_call_id,
+                "content": result.content
+            })
+        
+        # Stream follow-up response
+        followup = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in followup:
+            if chunk.content:
+                yield chunk.content
+```
+
+## Chunking Strategies
+
+### Word-by-Word (Default)
+
+LLMs typically stream tokens, which map roughly to words or word fragments:
+
+```python
+async for chunk in response:
+    if chunk.content:
+        yield chunk.content
+```
+
+### Sentence Buffering
+
+Buffer complete sentences for more natural speech boundaries:
+
+```python
+async def generate_response(self):
+    buffer = ""
+    
+    async for chunk in response:
+        if chunk.content:
+            buffer += chunk.content
+            
+            # Yield on sentence boundaries
+            while any(end in buffer for end in [". ", "! ", "? "]):
+                for end in [". ", "! ", "? "]:
+                    if end in buffer:
+                        sentence, buffer = buffer.split(end, 1)
+                        yield sentence + end.strip() + " "
+                        break
+    
+    # Yield remaining content
+    if buffer.strip():
+        yield buffer
+```
+
+### Phrase Buffering
+
+Buffer by phrase for smoother speech rhythm:
+
+```python
+import re
+
+async def generate_response(self):
+    buffer = ""
+    min_phrase_length = 20  # Characters
+    
+    async for chunk in response:
+        if chunk.content:
+            buffer += chunk.content
+            
+            # Yield on commas, periods, or at minimum length
+            if len(buffer) >= min_phrase_length:
+                if re.search(r'[,.:;!?]\s', buffer):
+                    match = re.search(r'[,.:;!?]\s', buffer)
+                    phrase = buffer[:match.end()]
+                    buffer = buffer[match.end():]
+                    yield phrase
+    
+    if buffer.strip():
+        yield buffer
+```
+
+## Intermediate Feedback
+
+Provide feedback while processing long operations:
+
+```python
+async def generate_response(self):
+    response = await self.llm.chat(...)
+    
+    tool_calls = []
+    async for chunk in response:
+        if chunk.content:
+            yield chunk.content
+        if chunk.tool_calls:
+            tool_calls.extend(chunk.tool_calls)
+    
+    if tool_calls:
+        # Immediate feedback
+        yield "One moment while I look that up."
+        
+        # Long operation
+        results = await self.tool_registry.execute(tool_calls)
+        
+        # Continue with results
+        # ...
+```
+
+## Streaming Best Practices
+
+<Accordion title="Do's and Don'ts">
+
+**Do:**
+- Always set `stream=True` for LLM calls
+- Yield chunks as soon as they're available
+- Provide intermediate feedback during long operations
+- Keep responses concise (shorter = faster to speak)
+
+**Don't:**
+- Buffer the entire response before yielding
+- Leave users in silence for more than 2 seconds
+- Yield empty strings or whitespace-only chunks
+
+</Accordion>
+
+## Measuring Stream Performance
+
+Track time-to-first-chunk:
+
+```python
+import time
+
+async def generate_response(self):
+    start = time.time()
+    first_chunk_sent = False
+    
+    response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True
+    )
+    
+    async for chunk in response:
+        if chunk.content:
+            if not first_chunk_sent:
+                ttfc = (time.time() - start) * 1000
+                logger.info(f"Time to first chunk: {ttfc:.0f}ms")
+                first_chunk_sent = True
+            
+            yield chunk.content
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/operations/optimization">
+    Reduce latency across the entire pipeline.
+  </Card>
+  <Card title="Interruptions" icon="hand" href="/dev/build/agents/patterns/interruption-handling">
+    Handle user barge-ins during streaming.
+  </Card>
+</CardGroup>

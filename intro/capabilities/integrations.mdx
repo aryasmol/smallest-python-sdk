@@ -1,0 +1,350 @@
+---
+title: "Integrations"
+description: "Connect Atoms to your existing tools and systems"
+---
+
+# Integrations
+
+Atoms connects with the tools you already use — CRMs, calendars, payment systems, and more. Your agent can take real actions, not just have conversations.
+
+<CardGroup cols={3}>
+  <Card title="20+ Integrations" icon="plug">
+    Pre-built connections
+  </Card>
+  <Card title="Custom APIs" icon="code">
+    Connect any REST API
+  </Card>
+  <Card title="Webhooks" icon="webhook">
+    Real-time event streaming
+  </Card>
+</CardGroup>
+
+---
+
+## How Integrations Work
+
+When your agent needs to take an action, it calls the integration:
+
+```mermaid
+graph LR
+    A[Customer: Book appointment] --> B[Agent]
+    B -->|Check availability| C[Google Calendar]
+    C -->|Available times| B
+    B -->|Book 2pm| C
+    C -->|Confirmed| B
+    B --> D[Customer: You're booked!]
+```
+
+The customer experiences a seamless conversation while your agent handles the backend actions automatically.
+
+---
+
+## Pre-Built Integrations
+
+### CRM
+
+<CardGroup cols={2}>
+  <Card title="Salesforce" icon="salesforce" href="/platform/features/integrations/salesforce">
+    - Create and update leads/contacts
+    - Log call activities
+    - Trigger workflows
+    - Sync call recordings
+  </Card>
+  
+  <Card title="HubSpot" icon="hubspot" href="/platform/features/integrations/hubspot">
+    - Create contacts and deals
+    - Log calls automatically
+    - Update deal stages
+    - Trigger sequences
+  </Card>
+</CardGroup>
+
+### Calendars
+
+<CardGroup cols={2}>
+  <Card title="Google Calendar" icon="google">
+    - Check availability
+    - Book appointments
+    - Send invites
+    - Handle rescheduling
+  </Card>
+  
+  <Card title="Microsoft Outlook" icon="microsoft">
+    - Check availability
+    - Book meetings
+    - Send confirmations
+    - Office 365 integration
+  </Card>
+</CardGroup>
+
+### Payment
+
+<CardGroup cols={2}>
+  <Card title="Stripe" icon="stripe">
+    - Process payments
+    - Check balances
+    - Set up payment plans
+    - Handle refunds
+  </Card>
+  
+  <Card title="Square" icon="square">
+    - Take payments
+    - Check invoices
+    - Appointment + payment
+  </Card>
+</CardGroup>
+
+### Support & Ticketing
+
+<CardGroup cols={2}>
+  <Card title="Zendesk" icon="headset">
+    - Create tickets
+    - Update status
+    - Add comments
+    - Escalate issues
+  </Card>
+  
+  <Card title="Intercom" icon="intercom">
+    - Create conversations
+    - Update contacts
+    - Tag interactions
+  </Card>
+</CardGroup>
+
+### Communication
+
+<CardGroup cols={2}>
+  <Card title="Slack" icon="slack">
+    - Send notifications
+    - Alert on high-priority calls
+    - Post summaries to channels
+  </Card>
+  
+  <Card title="Email (SMTP)" icon="envelope">
+    - Send confirmations
+    - Follow-up emails
+    - Transcripts and summaries
+  </Card>
+</CardGroup>
+
+---
+
+## Custom Integrations
+
+Connect to **any REST API** using custom tools:
+
+```python
+agent = client.agents.update(
+    agent_id="agent_123",
+    tools=[
+        {
+            "name": "check_inventory",
+            "description": "Check product inventory levels",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "product_id": {
+                        "type": "string",
+                        "description": "The product SKU"
+                    }
+                },
+                "required": ["product_id"]
+            },
+            "endpoint": "https://api.yourstore.com/inventory/{product_id}",
+            "method": "GET",
+            "headers": {
+                "Authorization": "Bearer {{YOURSTORE_API_KEY}}"
+            }
+        }
+    ]
+)
+```
+
+Now your agent can check inventory during calls:
+
+> **Customer:** "Is the blue widget in stock?"  
+> **Agent:** *[Calls your API]* "Yes! We have 12 blue widgets in stock. Would you like to order one?"
+
+---
+
+## Setting Up Integrations
+
+### 1. Connect in Dashboard
+
+<Steps>
+  <Step title="Go to Integrations">
+    Navigate to **Settings → Integrations**
+  </Step>
+  <Step title="Select Integration">
+    Click on the integration you want (e.g., Salesforce)
+  </Step>
+  <Step title="Authenticate">
+    Click **Connect** and authorize access
+  </Step>
+  <Step title="Configure">
+    Choose which actions to enable
+  </Step>
+</Steps>
+
+### 2. Add to Agent
+
+Once connected, add the integration to your agent:
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Open your agent
+    2. Click **Tools** in the left panel
+    3. Select the integration
+    4. Choose which actions to enable
+    5. Save
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    client.agents.update(
+        agent_id="agent_123",
+        integrations=["salesforce", "google_calendar"],
+        integration_config={
+            "salesforce": {
+                "actions": ["create_lead", "log_call"]
+            },
+            "google_calendar": {
+                "calendar_id": "primary",
+                "actions": ["check_availability", "book_appointment"]
+            }
+        }
+    )
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Webhooks
+
+Get real-time notifications when things happen:
+
+```python
+webhook = client.webhooks.create(
+    url="https://your-server.com/atoms-webhook",
+    events=[
+        "call.started",
+        "call.ended",
+        "tool.called",
+        "campaign.completed"
+    ]
+)
+```
+
+### Event Types
+
+| Event | Trigger |
+|-------|---------|
+| `call.started` | When a call begins |
+| `call.ended` | When a call ends (with transcript) |
+| `tool.called` | When agent uses a tool |
+| `campaign.completed` | When all contacts called |
+| `agent.error` | When something goes wrong |
+
+### Webhook Payload
+
+```json
+{
+  "event": "call.ended",
+  "timestamp": "2024-01-15T10:30:00Z",
+  "data": {
+    "call_id": "call_abc123",
+    "agent_id": "agent_xyz",
+    "duration": 145,
+    "outcome": "success",
+    "transcript": "...",
+    "recording_url": "https://..."
+  }
+}
+```
+
+---
+
+## Security
+
+### Authentication
+
+All integration connections use secure methods:
+
+- **OAuth 2.0** — For Salesforce, HubSpot, Google, etc.
+- **API Keys** — Stored encrypted, never exposed
+- **Webhook Signatures** — Verify webhook authenticity
+
+### Data Handling
+
+- Credentials stored encrypted (AES-256)
+- Data transmitted over TLS 1.3
+- Minimal data retention
+- SOC 2 Type II compliant
+
+---
+
+## Example: Full Integration Flow
+
+Here's a complete example of an agent that:
+1. Qualifies a lead
+2. Books a meeting
+3. Creates a Salesforce record
+4. Sends a confirmation email
+
+```python
+agent = client.agents.create(
+    name="Sales Qualifier",
+    system_prompt="""
+    You qualify inbound sales leads. Ask about:
+    - Company size
+    - Use case
+    - Timeline
+    - Budget
+    
+    If qualified, book a demo on the sales calendar.
+    """,
+    integrations=["google_calendar", "salesforce", "sendgrid"],
+    tools=[
+        {
+            "name": "book_demo",
+            "integration": "google_calendar",
+            "action": "book_appointment",
+            "config": {
+                "calendar_id": "sales@company.com",
+                "duration": 30,
+                "title": "Product Demo"
+            }
+        },
+        {
+            "name": "create_lead",
+            "integration": "salesforce",
+            "action": "create_lead",
+            "config": {
+                "lead_source": "Phone Inquiry"
+            }
+        },
+        {
+            "name": "send_confirmation",
+            "integration": "sendgrid",
+            "action": "send_email",
+            "config": {
+                "template_id": "demo_confirmation"
+            }
+        }
+    ]
+)
+```
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Integration Setup" icon="plug" href="/platform/features/integrations/overview">
+    Detailed setup guides
+  </Card>
+  <Card title="Custom Tools" icon="wrench" href="/dev/build/agents/tools/basics">
+    Build your own integrations
+  </Card>
+</CardGroup>

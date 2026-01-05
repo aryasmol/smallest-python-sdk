@@ -1,0 +1,49 @@
+---
+title: "Patterns"
+sidebarTitle: "Overview"
+description: "Production patterns for handling real-world conversation complexity."
+---
+
+These patterns address challenges you'll encounter in production: handling interruptions, managing state, streaming responses, and coordinating multiple agents.
+
+<Card title="Start Here" icon="play" href="/dev/build/agents/agent-patterns/streaming">
+  Begin with Streaming to reduce response latency.
+</Card>
+
+---
+
+## Pages
+
+<CardGroup cols={2}>
+  <Card title="Streaming" icon="water" href="/dev/build/agents/agent-patterns/streaming">
+    Stream responses for minimal latency.
+  </Card>
+  <Card title="Interruption Handling" icon="hand" href="/dev/build/agents/agent-patterns/interruption-handling">
+    Respond gracefully when users barge in.
+  </Card>
+  <Card title="State Management" icon="database" href="/dev/build/agents/agent-patterns/state-management">
+    Track data across conversation turns.
+  </Card>
+  <Card title="Multi-Agent" icon="users" href="/dev/build/agents/agent-patterns/multi-agent-orchestration">
+    Route to specialists, transfer calls.
+  </Card>
+  <Card title="Conversation Flows" icon="diagram-project" href="/dev/build/agents/agent-patterns/conversation-flow-design">
+    State machines, branching, data collection.
+  </Card>
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/agent-patterns/optimization">
+    Reduce latency, tokens, and costs.
+  </Card>
+</CardGroup>
+
+---
+
+## Choosing a Pattern
+
+| Challenge | Pattern | Key Technique |
+|-----------|---------|---------------|
+| Slow response times | Streaming | Word-by-word output |
+| Users talk over agent | Interruption Handling | Acknowledge and yield |
+| Need to track collected data | State Management | Instance variables |
+| Domain-specific specialists | Multi-Agent | Router with handoff |
+| Structured data collection | Conversation Flows | State machine |
+| High costs or latency | Optimization | Smaller models, trimming |

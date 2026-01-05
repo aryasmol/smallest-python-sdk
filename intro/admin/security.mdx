@@ -1,0 +1,211 @@
+---
+title: "Security Overview"
+description: "How Atoms protects your data and ensures platform security"
+---
+
+# Security Overview
+
+Atoms is built with security at its core. We protect your data, your customers' data, and ensure the platform is reliable and trustworthy.
+
+<CardGroup cols={3}>
+  <Card title="SOC 2 Type II" icon="shield-check">
+    Certified compliant
+  </Card>
+  <Card title="AES-256" icon="lock">
+    Encryption at rest
+  </Card>
+  <Card title="TLS 1.3" icon="key">
+    Encryption in transit
+  </Card>
+</CardGroup>
+
+---
+
+## Infrastructure Security
+
+### Data Centers
+
+Atoms runs on enterprise-grade cloud infrastructure:
+
+- **AWS** — Primary infrastructure
+- **GCP** — Redundancy and specific workloads
+- **Multi-region** — US, EU, APAC availability
+- **SOC 2** — Certified data centers
+
+### Network Security
+
+| Layer | Protection |
+|-------|------------|
+| **Edge** | DDoS protection, WAF |
+| **Transport** | TLS 1.3 encryption |
+| **Application** | Input validation, rate limiting |
+| **Data** | Encryption, access controls |
+
+---
+
+## Data Protection
+
+### Encryption
+
+All data is encrypted at rest and in transit:
+
+| Data Type | Encryption |
+|-----------|------------|
+| API Traffic | TLS 1.3 |
+| Call Audio | AES-256 |
+| Transcripts | AES-256 |
+| Recordings | AES-256 |
+| Knowledge Base | AES-256 |
+| API Keys | AES-256 with envelope encryption |
+
+### Data Isolation
+
+Each customer's data is logically isolated:
+
+- Separate database schemas per workspace
+- Row-level security policies
+- No cross-customer data access
+- Audit logging for all access
+
+---
+
+## Authentication & Access
+
+### User Authentication
+
+<CardGroup cols={2}>
+  <Card title="Email + Password" icon="envelope">
+    Strong password requirements, bcrypt hashing
+  </Card>
+  <Card title="Two-Factor Auth" icon="mobile">
+    TOTP-based 2FA (Google Authenticator, etc.)
+  </Card>
+  <Card title="SSO/SAML" icon="id-card">
+    Enterprise: Okta, Azure AD, OneLogin
+  </Card>
+  <Card title="Session Management" icon="clock">
+    Secure sessions with automatic expiry
+  </Card>
+</CardGroup>
+
+### API Authentication
+
+- **Bearer Tokens** — API keys in Authorization header
+- **Scoped Keys** — Limit permissions per key (Pro+)
+- **IP Allowlisting** — Restrict key usage by IP (Enterprise)
+- **Key Rotation** — Easy to rotate without downtime
+
+---
+
+## Compliance
+
+### Certifications
+
+| Certification | Status |
+|---------------|--------|
+| **SOC 2 Type II** | ✅ Certified |
+| **HIPAA** | ✅ Available (with BAA) |
+| **GDPR** | ✅ Compliant |
+| **CCPA** | ✅ Compliant |
+| **PCI DSS** | ✅ Level 1 |
+
+### Audit Reports
+
+Enterprise customers can request:
+- SOC 2 Type II report
+- Penetration test results
+- Security questionnaire responses
+
+---
+
+## Application Security
+
+### Secure Development
+
+- **Code Review** — All changes peer reviewed
+- **Static Analysis** — Automated security scanning
+- **Dependency Scanning** — Continuous vulnerability checks
+- **Penetration Testing** — Annual third-party tests
+
+### Vulnerability Management
+
+- **Bug Bounty** — Responsible disclosure program
+- **Incident Response** — 24/7 security team
+- **Patch Management** — Critical patches within 24 hours
+
+---
+
+## Operational Security
+
+### Employee Access
+
+- Background checks for all employees
+- Least-privilege access policies
+- Access reviews quarterly
+- Security training required
+
+### Monitoring
+
+- 24/7 security monitoring
+- Anomaly detection
+- Automated alerting
+- Incident response playbooks
+
+---
+
+## Your Security Controls
+
+### What You Control
+
+<CardGroup cols={2}>
+  <Card title="API Key Management" icon="key">
+    Create, rotate, and revoke keys
+  </Card>
+  <Card title="Team Permissions" icon="users">
+    Role-based access control
+  </Card>
+  <Card title="Session Management" icon="right-from-bracket">
+    View and revoke sessions
+  </Card>
+  <Card title="Audit Logs" icon="list">
+    Activity history (Enterprise)
+  </Card>
+</CardGroup>
+
+### Security Recommendations
+
+<Tip>
+**Recommended:** Enable 2FA for all team members
+</Tip>
+
+1. **Enable Two-Factor Auth** — Protect against credential theft
+2. **Use Scoped API Keys** — Minimum necessary permissions
+3. **Rotate Keys Regularly** — Every 90 days
+4. **Review Team Access** — Remove former employees promptly
+5. **Monitor Usage** — Check logs for anomalies
+
+---
+
+## Reporting Security Issues
+
+If you discover a security vulnerability:
+
+1. **Do not** disclose publicly
+2. Email **security@smallest.ai**
+3. Include detailed reproduction steps
+4. We'll respond within 24 hours
+
+We appreciate responsible disclosure and may offer recognition for verified reports.
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Data & Privacy" icon="shield-halved" href="/intro/admin/data-privacy">
+    Data handling and privacy
+  </Card>
+  <Card title="Enterprise Security" icon="building" href="/enterprise/security/overview">
+    Advanced security features
+  </Card>
+</CardGroup>

@@ -1,0 +1,130 @@
+---
+title: "Sessions"
+description: "The runtime container for your agent's universe."
+---
+
+The **Session** (`AgentSession`) is the container that holds your agent's state, nodes, and connections. It represents a single active conversation with a user.
+
+Think of it as the **operating system** for your agent: it allocates resources, routes events, and ensures one user's data never leaks to another.
+
+---
+
+## The Hierarchy
+
+Understand where the Session fits in the big picture:
+
+<Steps>
+  <Step title="Server (AtomsApp)">
+    The web server. It accepts WebSocket connections and spawns a new Session for each one.
+  </Step>
+  <Step title="Session (AgentSession)">
+    **You are here.** The isolated sandbox for one conversation. It manages the Graph.
+  </Step>
+  <Step title="Graph">
+    The network of connected Nodes living inside the Session.
+  </Step>
+  <Step title="Nodes">
+    The individual logic units (Agent, Tools, Logger) that process events.
+  </Step>
+</Steps>
+
+---
+
+## Session Lifecycle
+
+A session follows a strict lifecycle from connection to disconnection.
+
+| Stage | Trigger | What Happens |
+|-------|---------|--------------|
+| **Born** | User connects | Server creates `AgentSession` instance. |
+| **Setup** | `setup_handler` | You register nodes and edges. |
+| **Start** | `session.start()` | Graph activates. `init_event` is sent. |
+| **Run** | Event Loop | Events flow through nodes. |
+| **End** | User disconnects | `session.stop()` is called. Cleanup runs. |
+
+---
+
+## Basic Usage
+
+The most common pattern is defining a `setup` function that configures the session.
+
+```python
+from smallestai.atoms.agent.server import AtomsApp
+from smallestai.atoms.agent.session import AgentSession
+
+# This runs once for EVERY new connection
+async def on_start(session: AgentSession):
+    # 1. Create your nodes
+    agent = MyAgent()
+    
+    # 2. Register them with the session
+    session.add_node(agent)
+    
+    # 3. Start the event loop
+    await session.start()
+    
+    # 4. Keep alive until the call ends
+    await session.wait_until_complete()
+
+if __name__ == "__main__":
+    app = AtomsApp(setup_handler=on_start)
+    app.run()
+```
+
+---
+
+## State Management
+
+The session is the perfect place to store data that needs to persist across the entire conversation (but not across different users).
+
+Access the session context from any node:
+
+```python
+class MyNode(Node):
+    async def process_event(self, event):
+        # Access the session context
+        ctx = self.context.session_context
+        
+        # Read initial variables (passed from client)
+        user_id = ctx.initial_variables.get("user_id")
+        
+        # Store data for other nodes to use
+        ctx.set("purchase_intent", True)
+        
+        await self.send_event(event)
+```
+
+---
+
+## Advanced: Event Hooks
+
+You can listen for global system events directly on the session, without creating a specific node.
+
+```python
+async def on_start(session: AgentSession):
+    session.add_node(agent)
+    
+    @session.on_event("system.user_joined")
+    async def welcome_user(event):
+        print("User just connected!")
+    
+    await session.start()
+```
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Keep sessions isolated" icon="box">
+    Never use global variables to store conversation state. Global variables are shared across ALL users. Always use `node.context` or `session.context`.
+  </Accordion>
+  
+  <Accordion title="Don't block the setup" icon="clock">
+    Your `setup_handler` should be fast. If you need to load heavy models, do it globally at startup, not inside the session setup.
+  </Accordion>
+  
+  <Accordion title="Clean up resources" icon="broom">
+     If you open a database connection in `start()`, remember to close it. The session doesn't know about external resources you open.
+  </Accordion>
+</AccordionGroup>

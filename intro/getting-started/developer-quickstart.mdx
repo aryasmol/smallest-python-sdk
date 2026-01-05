@@ -1,0 +1,505 @@
+---
+title: "Quickstart for Developers"
+description: "Make your first API call and deploy an agent programmatically in 10 minutes"
+---
+
+# Build Your First Agent with Code
+
+This guide will take you from zero to a working voice agent using the Atoms API and SDK. By the end, you'll have an agent that can answer calls and respond intelligently.
+
+<Info>
+**What you'll build:** A voice agent that uses GPT-4 to have natural conversations, created entirely through code.
+</Info>
+
+---
+
+## Prerequisites
+
+<CardGroup cols={2}>
+  <Card title="Atoms Account" icon="user">
+    [Sign up free](https://app.smallest.ai/signup) — $10 credit, no card required
+  </Card>
+  <Card title="API Key" icon="key">
+    Get from [Dashboard → Settings → API Keys](https://app.smallest.ai/settings/api-keys)
+  </Card>
+</CardGroup>
+
+---
+
+## Install the SDK
+
+<Tabs>
+  <Tab title="Python">
+    ```bash
+    pip install atoms-ai
+    ```
+    
+    Requires Python 3.8+
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```bash
+    npm install @atoms/sdk
+    ```
+    
+    Requires Node.js 18+
+  </Tab>
+  
+  <Tab title="Go">
+    ```bash
+    go get github.com/smallest-ai/atoms-go
+    ```
+    
+    Requires Go 1.21+
+  </Tab>
+</Tabs>
+
+---
+
+## Step 1: Initialize the Client
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from atoms import Atoms
+
+    # Initialize with your API key
+    client = Atoms(api_key="your-api-key")
+    
+    # Or use environment variable ATOMS_API_KEY
+    client = Atoms()
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    import { Atoms } from '@atoms/sdk';
+
+    // Initialize with your API key
+    const client = new Atoms({ apiKey: 'your-api-key' });
+    
+    // Or use environment variable ATOMS_API_KEY
+    const client = new Atoms();
+    ```
+  </Tab>
+  
+  <Tab title="cURL">
+    ```bash
+    # Set your API key
+    export ATOMS_API_KEY="your-api-key"
+    
+    # All requests use Bearer authentication
+    curl -H "Authorization: Bearer $ATOMS_API_KEY" \
+         https://api.smallest.ai/v1/agents
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+**Best Practice:** Never hardcode API keys. Use environment variables or a secrets manager.
+</Tip>
+
+---
+
+## Step 2: Create Your First Agent
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from atoms import Atoms
+    
+    client = Atoms()
+    
+    # Create a simple customer support agent
+    agent = client.agents.create(
+        name="Customer Support Agent",
+        type="single_prompt",
+        system_prompt="""
+        You are a helpful customer support agent for TechCorp.
+        You answer questions about our products and services.
+        Be friendly, professional, and concise.
+        If you can't help, offer to transfer to a human.
+        """,
+        voice="nova",  # Natural female voice
+        llm="gpt-4o",
+        language="en-US"
+    )
+    
+    print(f"✅ Agent created: {agent.id}")
+    print(f"   Name: {agent.name}")
+    print(f"   Status: {agent.status}")
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    import { Atoms } from '@atoms/sdk';
+    
+    const client = new Atoms();
+    
+    // Create a simple customer support agent
+    const agent = await client.agents.create({
+      name: 'Customer Support Agent',
+      type: 'single_prompt',
+      systemPrompt: `
+        You are a helpful customer support agent for TechCorp.
+        You answer questions about our products and services.
+        Be friendly, professional, and concise.
+        If you can't help, offer to transfer to a human.
+      `,
+      voice: 'nova',
+      llm: 'gpt-4o',
+      language: 'en-US'
+    });
+    
+    console.log(`✅ Agent created: ${agent.id}`);
+    console.log(`   Name: ${agent.name}`);
+    console.log(`   Status: ${agent.status}`);
+    ```
+  </Tab>
+  
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://api.smallest.ai/v1/agents \
+      -H "Authorization: Bearer $ATOMS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "Customer Support Agent",
+        "type": "single_prompt",
+        "system_prompt": "You are a helpful customer support agent...",
+        "voice": "nova",
+        "llm": "gpt-4o",
+        "language": "en-US"
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+**Response:**
+
+```json
+{
+  "id": "agent_abc123xyz",
+  "name": "Customer Support Agent",
+  "type": "single_prompt",
+  "status": "active",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+---
+
+## Step 3: Make a Test Call
+
+Test your agent by initiating an outbound call to yourself.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    # Make a test call to your phone
+    call = client.calls.create(
+        agent_id=agent.id,
+        to="+1234567890",  # Your phone number
+        from_="+1987654321"  # Your Atoms phone number
+    )
+    
+    print(f"📞 Call initiated: {call.id}")
+    print(f"   Status: {call.status}")
+    
+    # Wait for the call to complete
+    import time
+    while call.status in ["queued", "ringing", "in-progress"]:
+        time.sleep(2)
+        call = client.calls.get(call.id)
+    
+    print(f"✅ Call completed: {call.status}")
+    print(f"   Duration: {call.duration}s")
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    // Make a test call to your phone
+    let call = await client.calls.create({
+      agentId: agent.id,
+      to: '+1234567890',      // Your phone number
+      from: '+1987654321'     // Your Atoms phone number
+    });
+    
+    console.log(`📞 Call initiated: ${call.id}`);
+    console.log(`   Status: ${call.status}`);
+    
+    // Wait for the call to complete
+    while (['queued', 'ringing', 'in-progress'].includes(call.status)) {
+      await new Promise(r => setTimeout(r, 2000));
+      call = await client.calls.get(call.id);
+    }
+    
+    console.log(`✅ Call completed: ${call.status}`);
+    console.log(`   Duration: ${call.duration}s`);
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+**Don't have a phone number yet?** [Buy one from the dashboard](https://app.smallest.ai/phone-numbers) or use the API: `client.phone_numbers.purchase(country="US", area_code="415")`
+</Warning>
+
+---
+
+## Step 4: Add a Tool (Optional)
+
+Give your agent the ability to take actions by adding a tool.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    # Define a tool that checks order status
+    agent = client.agents.update(
+        agent.id,
+        tools=[
+            {
+                "name": "check_order_status",
+                "description": "Check the status of a customer's order",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "order_id": {
+                            "type": "string",
+                            "description": "The order ID to look up"
+                        }
+                    },
+                    "required": ["order_id"]
+                },
+                "endpoint": "https://api.yourcompany.com/orders/{order_id}",
+                "method": "GET"
+            }
+        ]
+    )
+    
+    print("✅ Tool added! Agent can now check order status.")
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    // Define a tool that checks order status
+    const agent = await client.agents.update(agent.id, {
+      tools: [
+        {
+          name: 'check_order_status',
+          description: 'Check the status of a customer\'s order',
+          parameters: {
+            type: 'object',
+            properties: {
+              order_id: {
+                type: 'string',
+                description: 'The order ID to look up'
+              }
+            },
+            required: ['order_id']
+          },
+          endpoint: 'https://api.yourcompany.com/orders/{order_id}',
+          method: 'GET'
+        }
+      ]
+    });
+    
+    console.log('✅ Tool added! Agent can now check order status.');
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Step 5: Listen for Events (Optional)
+
+Get real-time updates on calls using webhooks.
+
+<Tabs>
+  <Tab title="Python (Flask)">
+    ```python
+    from flask import Flask, request
+    from atoms import Atoms
+    
+    app = Flask(__name__)
+    client = Atoms()
+    
+    @app.route('/webhooks/atoms', methods=['POST'])
+    def handle_webhook():
+        # Verify the webhook signature
+        signature = request.headers.get('X-Atoms-Signature')
+        if not client.webhooks.verify(request.data, signature):
+            return 'Invalid signature', 401
+        
+        event = request.json
+        
+        if event['type'] == 'call.started':
+            print(f"📞 Call started: {event['call_id']}")
+        
+        elif event['type'] == 'call.ended':
+            print(f"✅ Call ended: {event['call_id']}")
+            print(f"   Duration: {event['duration']}s")
+            print(f"   Transcript: {event['transcript']}")
+        
+        elif event['type'] == 'tool.called':
+            print(f"🔧 Tool called: {event['tool_name']}")
+        
+        return 'OK', 200
+    
+    if __name__ == '__main__':
+        app.run(port=3000)
+    ```
+  </Tab>
+  
+  <Tab title="Node.js (Express)">
+    ```typescript
+    import express from 'express';
+    import { Atoms } from '@atoms/sdk';
+    
+    const app = express();
+    const client = new Atoms();
+    
+    app.post('/webhooks/atoms', express.json(), (req, res) => {
+      // Verify the webhook signature
+      const signature = req.headers['x-atoms-signature'];
+      if (!client.webhooks.verify(req.body, signature)) {
+        return res.status(401).send('Invalid signature');
+      }
+      
+      const event = req.body;
+      
+      switch (event.type) {
+        case 'call.started':
+          console.log(`📞 Call started: ${event.call_id}`);
+          break;
+        
+        case 'call.ended':
+          console.log(`✅ Call ended: ${event.call_id}`);
+          console.log(`   Duration: ${event.duration}s`);
+          break;
+        
+        case 'tool.called':
+          console.log(`🔧 Tool called: ${event.tool_name}`);
+          break;
+      }
+      
+      res.send('OK');
+    });
+    
+    app.listen(3000);
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Full Example
+
+Here's a complete, copy-paste example that creates an agent and handles incoming calls:
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from atoms import Atoms
+    
+    client = Atoms()
+    
+    # 1. Create the agent
+    agent = client.agents.create(
+        name="My First Agent",
+        type="single_prompt",
+        system_prompt="You are a helpful assistant. Be friendly and concise.",
+        voice="nova",
+        llm="gpt-4o"
+    )
+    print(f"✅ Agent created: {agent.id}")
+    
+    # 2. Buy a phone number
+    number = client.phone_numbers.purchase(
+        country="US",
+        area_code="415"
+    )
+    print(f"✅ Number purchased: {number.number}")
+    
+    # 3. Assign agent to number for inbound calls
+    client.phone_numbers.update(
+        number.id,
+        agent_id=agent.id
+    )
+    print(f"✅ Agent assigned to {number.number}")
+    print(f"\n🎉 Call {number.number} to talk to your agent!")
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    import { Atoms } from '@atoms/sdk';
+    
+    const client = new Atoms();
+    
+    async function main() {
+      // 1. Create the agent
+      const agent = await client.agents.create({
+        name: 'My First Agent',
+        type: 'single_prompt',
+        systemPrompt: 'You are a helpful assistant. Be friendly and concise.',
+        voice: 'nova',
+        llm: 'gpt-4o'
+      });
+      console.log(`✅ Agent created: ${agent.id}`);
+      
+      // 2. Buy a phone number
+      const number = await client.phoneNumbers.purchase({
+        country: 'US',
+        areaCode: '415'
+      });
+      console.log(`✅ Number purchased: ${number.number}`);
+      
+      // 3. Assign agent to number for inbound calls
+      await client.phoneNumbers.update(number.id, {
+        agentId: agent.id
+      });
+      console.log(`✅ Agent assigned to ${number.number}`);
+      console.log(`\n🎉 Call ${number.number} to talk to your agent!`);
+    }
+    
+    main();
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## What's Next?
+
+<CardGroup cols={2}>
+  <Card title="Core Concepts" icon="book" href="/dev/core-concepts/architecture/system">
+    Understand how Atoms works under the hood
+  </Card>
+  <Card title="Build Agents" icon="robot" href="/dev/build/agents/what-are">
+    Deep dive into agent configuration
+  </Card>
+  <Card title="Add Tools" icon="wrench" href="/dev/build/agents/tools/basics">
+    Connect agents to your APIs
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Full API documentation
+  </Card>
+</CardGroup>
+
+---
+
+## SDK Reference
+
+<CardGroup cols={3}>
+  <Card title="Python SDK" icon="python" href="/dev/sdks/python">
+    Full Python reference
+  </Card>
+  <Card title="Node.js SDK" icon="node-js" href="/dev/sdks/nodejs">
+    Full Node.js reference
+  </Card>
+  <Card title="REST API" icon="globe" href="/api/endpoints/agents">
+    Direct HTTP calls
+  </Card>
+</CardGroup>

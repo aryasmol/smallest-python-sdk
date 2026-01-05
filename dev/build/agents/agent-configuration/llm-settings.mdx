@@ -1,0 +1,169 @@
+---
+title: "LLM Settings"
+description: "Configure your LLM provider, model, and inference parameters."
+---
+
+The LLM is the brain of your agent. This page covers model selection, parameter configuration, and streaming setup.
+
+## Basic Configuration
+
+```python
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+self.llm = OpenAIClient(
+    model="gpt-4o-mini",
+    temperature=0.5,
+    max_tokens=200
+)
+```
+
+## Available Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `model` | str | `"gpt-4o-mini"` | Model name or deployment ID |
+| `temperature` | float | `0.7` | Randomness (0=deterministic, 1=creative) |
+| `max_tokens` | int | `1024` | Maximum response tokens |
+| `base_url` | str | OpenAI API | Custom endpoint for BYOM |
+| `api_key` | str | `OPENAI_API_KEY` | Provider API key |
+
+## Model Selection
+
+| Model | Latency | Quality | Cost | Use Case |
+|-------|---------|---------|------|----------|
+| `gpt-4o-mini` | Fast | High | $ | General purpose, production |
+| `gpt-4o` | Medium | Highest | $$$ | Complex reasoning |
+| `gpt-3.5-turbo` | Fast | Good | $ | Simple tasks |
+| Groq `llama-3.1-8b-instant` | Fastest | Good | $ | Ultra-low latency |
+| Groq `llama-3.1-70b-versatile` | Fast | High | $ | Quality + speed |
+
+<Tip>
+  For most voice agents, `gpt-4o-mini` provides the best balance of quality, speed, and cost.
+</Tip>
+
+## Temperature Guidelines
+
+| Value | Behavior | Use Case |
+|-------|----------|----------|
+| 0.0–0.3 | Consistent, predictable | Factual lookups, support |
+| 0.4–0.6 | Balanced | General conversation |
+| 0.7–1.0 | Creative, varied | Engagement, sales |
+
+```python
+# Consistent support agent
+self.llm = OpenAIClient(model="gpt-4o-mini", temperature=0.3)
+
+# Engaging sales agent
+self.llm = OpenAIClient(model="gpt-4o-mini", temperature=0.7)
+```
+
+## Streaming
+
+Always enable streaming for voice agents:
+
+```python
+response = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True  # Required for low latency
+)
+
+async for chunk in response:
+    if chunk.content:
+        yield chunk.content  # Sent to TTS immediately
+```
+
+## Provider Configuration
+
+### OpenAI (Default)
+
+```python
+import os
+
+self.llm = OpenAIClient(
+    model="gpt-4o-mini",
+    api_key=os.getenv("OPENAI_API_KEY")  # Optional if set in env
+)
+```
+
+### Groq (Lowest Latency)
+
+```python
+self.llm = OpenAIClient(
+    model="llama-3.1-70b-versatile",
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.getenv("GROQ_API_KEY")
+)
+```
+
+### Azure OpenAI
+
+```python
+self.llm = OpenAIClient(
+    model="gpt-4",  # Your deployment name
+    base_url="https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
+    api_key=os.getenv("AZURE_OPENAI_API_KEY")
+)
+```
+
+### Together.ai
+
+```python
+self.llm = OpenAIClient(
+    model="meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+    base_url="https://api.together.xyz/v1",
+    api_key=os.getenv("TOGETHER_API_KEY")
+)
+```
+
+## Tool Support
+
+Pass tool schemas for function calling:
+
+```python
+response = await self.llm.chat(
+    messages=self.context.messages,
+    stream=True,
+    tools=self.tool_schemas  # From ToolRegistry.get_schemas()
+)
+```
+
+<Note>
+  Not all providers support tool calling. OpenAI, Groq, and Together.ai support tools. Local models may not.
+</Note>
+
+## Error Handling
+
+Handle common LLM errors:
+
+```python
+from openai import RateLimitError, APIError
+
+async def generate_response(self):
+    try:
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+                
+    except RateLimitError:
+        yield "I'm experiencing high demand. Please try again in a moment."
+        
+    except APIError as e:
+        logger.error(f"LLM API error: {e}")
+        yield "I'm having trouble right now. Let me try again."
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="BYOM" icon="plug" href="/dev/build/agents/agent-configuration/byom">
+    Configure custom model providers in detail.
+  </Card>
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/operations/optimization">
+    Reduce latency and token usage.
+  </Card>
+</CardGroup>

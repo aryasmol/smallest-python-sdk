@@ -1,0 +1,1313 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Stripe API",
+        "description": "The Stripe API is organized around REST. Our API has predictable resource-oriented URLs, accepts form-encoded request bodies, returns JSON-encoded responses, and uses standard HTTP response codes, authentication, and verbs.",
+        "version": "2024-01-01",
+        "contact": {
+            "name": "Stripe Support",
+            "url": "https://support.stripe.com"
+        }
+    },
+    "servers": [
+        {
+            "url": "https://api.stripe.com",
+            "description": "Stripe API"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "paths": {
+        "/v1/customers": {
+            "get": {
+                "operationId": "listCustomers",
+                "summary": "List all customers",
+                "description": "Returns a list of your customers. The customers are returned sorted by creation date, with the most recently created customers appearing first.",
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10
+                        }
+                    },
+                    {
+                        "name": "starting_after",
+                        "in": "query",
+                        "description": "A cursor for use in pagination. `starting_after` is an object ID that defines your place in the list.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ending_before",
+                        "in": "query",
+                        "description": "A cursor for use in pagination. `ending_before` is an object ID that defines your place in the list.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "A case-sensitive filter on the list based on the customer's email field.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "created",
+                        "in": "query",
+                        "description": "A filter on the list based on the object created field.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of customers",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "object": {
+                                            "type": "string",
+                                            "example": "list"
+                                        },
+                                        "url": {
+                                            "type": "string",
+                                            "example": "/v1/customers"
+                                        },
+                                        "has_more": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Customer"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createCustomer",
+                "summary": "Create a customer",
+                "description": "Creates a new customer object.",
+                "tags": [
+                    "Customers"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "description": "Customer's email address."
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The customer's full name or business name."
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "An arbitrary string that you can attach to a customer object."
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "description": "The customer's phone number."
+                                    },
+                                    "address": {
+                                        "type": "object",
+                                        "description": "The customer's address.",
+                                        "properties": {
+                                            "line1": {
+                                                "type": "string"
+                                            },
+                                            "line2": {
+                                                "type": "string"
+                                            },
+                                            "city": {
+                                                "type": "string"
+                                            },
+                                            "state": {
+                                                "type": "string"
+                                            },
+                                            "postal_code": {
+                                                "type": "string"
+                                            },
+                                            "country": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "description": "Set of key-value pairs that you can attach to an object.",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "description": "The ID of the PaymentMethod to attach to the customer."
+                                    },
+                                    "balance": {
+                                        "type": "integer",
+                                        "description": "An integer amount in cents that represents the customer's current balance."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the Customer object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Customer"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/customers/{customer}": {
+            "get": {
+                "operationId": "retrieveCustomer",
+                "summary": "Retrieve a customer",
+                "description": "Retrieves a Customer object.",
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The identifier of the customer to be retrieved.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the Customer object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Customer"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "updateCustomer",
+                "summary": "Update a customer",
+                "description": "Updates the specified customer by setting the values of the parameters passed. Any parameters not provided will be left unchanged.",
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The identifier of the customer to be updated.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the updated Customer object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Customer"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deleteCustomer",
+                "summary": "Delete a customer",
+                "description": "Permanently deletes a customer. It cannot be undone. Also immediately cancels any active subscriptions on the customer.",
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The identifier of the customer to be deleted.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns an object with a deleted parameter on success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "object": {
+                                            "type": "string",
+                                            "example": "customer"
+                                        },
+                                        "deleted": {
+                                            "type": "boolean",
+                                            "example": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/charges": {
+            "get": {
+                "operationId": "listCharges",
+                "summary": "List all charges",
+                "description": "Returns a list of charges you've previously created. The charges are returned in sorted order, with the most recent charges appearing first.",
+                "tags": [
+                    "Charges"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    },
+                    {
+                        "name": "customer",
+                        "in": "query",
+                        "description": "Only return charges for the customer specified by this customer ID.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of charges",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "object": {
+                                            "type": "string",
+                                            "example": "list"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Charge"
+                                            }
+                                        },
+                                        "has_more": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createCharge",
+                "summary": "Create a charge",
+                "description": "Creates a new charge object. To charge a credit card or other payment source, you create a Charge object.",
+                "tags": [
+                    "Charges"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "amount",
+                                    "currency"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer",
+                                        "description": "Amount intended to be collected by this payment, in cents."
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "description": "Three-letter ISO currency code, in lowercase."
+                                    },
+                                    "customer": {
+                                        "type": "string",
+                                        "description": "The ID of an existing customer to charge."
+                                    },
+                                    "source": {
+                                        "type": "string",
+                                        "description": "A payment source to be charged."
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "An arbitrary string attached to the object."
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "capture": {
+                                        "type": "boolean",
+                                        "description": "Whether to immediately capture the charge. Defaults to true.",
+                                        "default": true
+                                    },
+                                    "receipt_email": {
+                                        "type": "string",
+                                        "description": "Email address to send the receipt to."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the Charge object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Charge"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/charges/{charge}": {
+            "get": {
+                "operationId": "retrieveCharge",
+                "summary": "Retrieve a charge",
+                "description": "Retrieves the details of a charge that has previously been created.",
+                "tags": [
+                    "Charges"
+                ],
+                "parameters": [
+                    {
+                        "name": "charge",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the Charge object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Charge"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "updateCharge",
+                "summary": "Update a charge",
+                "description": "Updates the specified charge by setting the values of the parameters passed.",
+                "tags": [
+                    "Charges"
+                ],
+                "parameters": [
+                    {
+                        "name": "charge",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "receipt_email": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the updated Charge object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Charge"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/charges/{charge}/capture": {
+            "post": {
+                "operationId": "captureCharge",
+                "summary": "Capture a charge",
+                "description": "Capture the payment of an existing, uncaptured charge.",
+                "tags": [
+                    "Charges"
+                ],
+                "parameters": [
+                    {
+                        "name": "charge",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer",
+                                        "description": "The amount to capture, which must be less than or equal to the original amount."
+                                    },
+                                    "receipt_email": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the Charge object with captured=true",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Charge"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/payment_intents": {
+            "get": {
+                "operationId": "listPaymentIntents",
+                "summary": "List all PaymentIntents",
+                "description": "Returns a list of PaymentIntents.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    },
+                    {
+                        "name": "customer",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of PaymentIntents",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "object": {
+                                            "type": "string",
+                                            "example": "list"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PaymentIntent"
+                                            }
+                                        },
+                                        "has_more": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "createPaymentIntent",
+                "summary": "Create a PaymentIntent",
+                "description": "Creates a PaymentIntent object. After the PaymentIntent is created, attach a payment method and confirm to continue the payment.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "amount",
+                                    "currency"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer",
+                                        "description": "Amount intended to be collected in cents."
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "description": "Three-letter ISO currency code."
+                                    },
+                                    "customer": {
+                                        "type": "string",
+                                        "description": "ID of the Customer for this PaymentIntent."
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "description": "ID of the payment method to attach."
+                                    },
+                                    "payment_method_types": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The list of payment method types that this PaymentIntent can use."
+                                    },
+                                    "confirm": {
+                                        "type": "boolean",
+                                        "description": "Set to true to attempt to confirm this PaymentIntent immediately."
+                                    },
+                                    "return_url": {
+                                        "type": "string",
+                                        "description": "The URL to redirect your customer back to after authentication."
+                                    },
+                                    "automatic_payment_methods": {
+                                        "type": "object",
+                                        "properties": {
+                                            "enabled": {
+                                                "type": "boolean"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the PaymentIntent object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentIntent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/payment_intents/{intent}": {
+            "get": {
+                "operationId": "retrievePaymentIntent",
+                "summary": "Retrieve a PaymentIntent",
+                "description": "Retrieves the details of a PaymentIntent that has previously been created.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "parameters": [
+                    {
+                        "name": "intent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the PaymentIntent object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentIntent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "updatePaymentIntent",
+                "summary": "Update a PaymentIntent",
+                "description": "Updates properties on a PaymentIntent object without confirming.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "parameters": [
+                    {
+                        "name": "intent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer"
+                                    },
+                                    "currency": {
+                                        "type": "string"
+                                    },
+                                    "customer": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "payment_method": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the updated PaymentIntent object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentIntent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/payment_intents/{intent}/confirm": {
+            "post": {
+                "operationId": "confirmPaymentIntent",
+                "summary": "Confirm a PaymentIntent",
+                "description": "Confirm that your customer intends to pay with current or provided payment method.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "parameters": [
+                    {
+                        "name": "intent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "payment_method": {
+                                        "type": "string"
+                                    },
+                                    "return_url": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns the PaymentIntent object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentIntent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/payment_intents/{intent}/cancel": {
+            "post": {
+                "operationId": "cancelPaymentIntent",
+                "summary": "Cancel a PaymentIntent",
+                "description": "You can cancel a PaymentIntent object when it's in one of these statuses: requires_payment_method, requires_capture, requires_confirmation, or requires_action.",
+                "tags": [
+                    "Payment Intents"
+                ],
+                "parameters": [
+                    {
+                        "name": "intent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cancellation_reason": {
+                                        "type": "string",
+                                        "enum": [
+                                            "duplicate",
+                                            "fraudulent",
+                                            "requested_by_customer",
+                                            "abandoned"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Returns a PaymentIntent with status=canceled",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentIntent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Use your API key as the bearer token. Test mode keys start with `sk_test_` and live mode keys start with `sk_live_`."
+            }
+        },
+        "schemas": {
+            "Customer": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the object.",
+                        "example": "cus_NffrFeUfNV2Hib"
+                    },
+                    "object": {
+                        "type": "string",
+                        "description": "String representing the object's type.",
+                        "example": "customer"
+                    },
+                    "address": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "The customer's address.",
+                        "properties": {
+                            "city": {
+                                "type": "string"
+                            },
+                            "country": {
+                                "type": "string"
+                            },
+                            "line1": {
+                                "type": "string"
+                            },
+                            "line2": {
+                                "type": "string"
+                            },
+                            "postal_code": {
+                                "type": "string"
+                            },
+                            "state": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "balance": {
+                        "type": "integer",
+                        "description": "The current balance, if any, that's stored on the customer."
+                    },
+                    "created": {
+                        "type": "integer",
+                        "description": "Time at which the object was created. Measured in seconds since the Unix epoch.",
+                        "example": 1680893993
+                    },
+                    "currency": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Three-letter ISO code for the currency the customer can be charged in."
+                    },
+                    "default_source": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ID of the default payment source for the customer."
+                    },
+                    "delinquent": {
+                        "type": "boolean",
+                        "description": "Whether the latest charge for the customer failed."
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "An arbitrary string attached to the object."
+                    },
+                    "discount": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "Describes the current discount active on the customer."
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "The customer's email address.",
+                        "example": "jenny@example.com"
+                    },
+                    "invoice_prefix": {
+                        "type": "string",
+                        "description": "The prefix for the customer used to generate unique invoice numbers."
+                    },
+                    "livemode": {
+                        "type": "boolean",
+                        "description": "Has the value true if the object exists in live mode or false if in test mode."
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "description": "Set of key-value pairs attached to the object.",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "The customer's full name or business name.",
+                        "example": "Jenny Rosen"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "The customer's phone number."
+                    },
+                    "preferred_locales": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The customer's preferred locales."
+                    },
+                    "shipping": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "Mailing and shipping address for the customer."
+                    },
+                    "tax_exempt": {
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "exempt",
+                            "reverse"
+                        ],
+                        "description": "The customer's tax exemption status."
+                    }
+                }
+            },
+            "Charge": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the object.",
+                        "example": "ch_3MmlLrLkdIwHu7ix0snN0B15"
+                    },
+                    "object": {
+                        "type": "string",
+                        "example": "charge"
+                    },
+                    "amount": {
+                        "type": "integer",
+                        "description": "Amount intended to be collected by this payment, in cents.",
+                        "example": 1099
+                    },
+                    "amount_captured": {
+                        "type": "integer",
+                        "description": "Amount in cents captured."
+                    },
+                    "amount_refunded": {
+                        "type": "integer",
+                        "description": "Amount in cents refunded."
+                    },
+                    "balance_transaction": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ID of the balance transaction."
+                    },
+                    "billing_details": {
+                        "type": "object",
+                        "properties": {
+                            "address": {
+                                "type": "object"
+                            },
+                            "email": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "captured": {
+                        "type": "boolean",
+                        "description": "If the charge was created without capturing."
+                    },
+                    "created": {
+                        "type": "integer",
+                        "description": "Time at which the object was created."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Three-letter ISO currency code.",
+                        "example": "usd"
+                    },
+                    "customer": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ID of the customer this charge is for."
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "disputed": {
+                        "type": "boolean",
+                        "description": "Whether the charge has been disputed."
+                    },
+                    "failure_code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "failure_message": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "livemode": {
+                        "type": "boolean"
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "paid": {
+                        "type": "boolean",
+                        "description": "true if the charge succeeded."
+                    },
+                    "payment_intent": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ID of the PaymentIntent associated with this charge."
+                    },
+                    "payment_method": {
+                        "type": "string",
+                        "description": "ID of the payment method used."
+                    },
+                    "receipt_email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "receipt_url": {
+                        "type": "string",
+                        "description": "URL for the hosted receipt."
+                    },
+                    "refunded": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "succeeded",
+                            "pending",
+                            "failed"
+                        ],
+                        "description": "The status of the payment."
+                    }
+                }
+            },
+            "PaymentIntent": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the object.",
+                        "example": "pi_3MtwBwLkdIwHu7ix28a3tqPa"
+                    },
+                    "object": {
+                        "type": "string",
+                        "example": "payment_intent"
+                    },
+                    "amount": {
+                        "type": "integer",
+                        "description": "Amount intended to be collected in cents.",
+                        "example": 2000
+                    },
+                    "amount_capturable": {
+                        "type": "integer"
+                    },
+                    "amount_received": {
+                        "type": "integer"
+                    },
+                    "automatic_payment_methods": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "canceled_at": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "cancellation_reason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capture_method": {
+                        "type": "string",
+                        "enum": [
+                            "automatic",
+                            "manual"
+                        ]
+                    },
+                    "client_secret": {
+                        "type": "string",
+                        "description": "The client secret of this PaymentIntent. Used for client-side retrieval."
+                    },
+                    "confirmation_method": {
+                        "type": "string",
+                        "enum": [
+                            "automatic",
+                            "manual"
+                        ]
+                    },
+                    "created": {
+                        "type": "integer"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "example": "usd"
+                    },
+                    "customer": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "last_payment_error": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "latest_charge": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "livemode": {
+                        "type": "boolean"
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "next_action": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "payment_method": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "payment_method_types": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "receipt_email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "requires_payment_method",
+                            "requires_confirmation",
+                            "requires_action",
+                            "processing",
+                            "requires_capture",
+                            "canceled",
+                            "succeeded"
+                        ],
+                        "description": "Status of this PaymentIntent."
+                    }
+                }
+            }
+        }
+    }
+}

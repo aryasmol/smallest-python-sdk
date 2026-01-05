@@ -1,0 +1,276 @@
+---
+title: "Campaigns"
+description: "Make outbound calls at scale"
+---
+
+# Outbound Campaigns
+
+Campaigns let you make thousands of outbound calls automatically. Whether you're following up with leads, sending payment reminders, or conducting surveys, campaigns handle the heavy lifting.
+
+<CardGroup cols={3}>
+  <Card title="Automated Dialing" icon="phone-volume">
+    Dial thousands of numbers automatically
+  </Card>
+  <Card title="Smart Scheduling" icon="clock">
+    Respect time zones and call windows
+  </Card>
+  <Card title="Real-time Analytics" icon="chart-line">
+    Track performance as calls happen
+  </Card>
+</CardGroup>
+
+---
+
+## What Are Campaigns?
+
+A campaign is a **batch of outbound calls** made by your agent to a list of contacts. You define:
+
+- **Who to call** — Upload your contact list
+- **When to call** — Set schedules and time zones
+- **What to say** — Assign an agent with your script
+- **How to track** — Monitor results in real-time
+
+<Frame>
+  <img src="/images/diagrams/campaign-flow.png" alt="Campaign Flow" />
+</Frame>
+
+---
+
+## Campaign Types
+
+<CardGroup cols={2}>
+  <Card title="Lead Follow-up" icon="user-plus">
+    **Use case:** Call new leads to qualify and schedule meetings
+    
+    **Example:** "Hi [Name], I saw you requested a demo. Let me tell you about our product..."
+  </Card>
+  
+  <Card title="Payment Reminders" icon="credit-card">
+    **Use case:** Remind customers about overdue payments
+    
+    **Example:** "Hi, this is a reminder that your payment of $X is due on [Date]..."
+  </Card>
+  
+  <Card title="Appointment Reminders" icon="calendar-check">
+    **Use case:** Confirm upcoming appointments
+    
+    **Example:** "This is a reminder about your appointment tomorrow at 2pm. Press 1 to confirm..."
+  </Card>
+  
+  <Card title="Surveys & Feedback" icon="poll">
+    **Use case:** Collect NPS, feedback, or survey responses
+    
+    **Example:** "How would you rate your recent experience on a scale of 1 to 10?"
+  </Card>
+</CardGroup>
+
+---
+
+## Quick Start
+
+### 1. Create a Campaign
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Go to **Campaigns** in the sidebar
+    2. Click **+ Create Campaign**
+    3. Name your campaign and select an agent
+    4. Configure calling schedule
+    5. Upload contacts
+    6. Launch!
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    campaign = client.campaigns.create(
+        name="Lead Follow-up Q1",
+        agent_id="agent_123",
+        phone_number_id="pn_456",
+        schedule={
+            "timezone": "America/New_York",
+            "days": ["mon", "tue", "wed", "thu", "fri"],
+            "start_time": "09:00",
+            "end_time": "17:00"
+        }
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### 2. Upload Contacts
+
+<Tabs>
+  <Tab title="CSV Upload">
+    Upload a CSV with your contacts:
+    
+    ```csv
+    phone,name,company,custom_field
+    +14155551234,John Smith,Acme Corp,Gold Member
+    +14155555678,Jane Doe,TechStart,Trial User
+    ```
+    
+    These fields become **variables** your agent can use: "Hi {name}, calling from {company}..."
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    client.campaigns.add_contacts(
+        campaign_id=campaign.id,
+        contacts=[
+            {
+                "phone": "+14155551234",
+                "name": "John Smith",
+                "variables": {"company": "Acme Corp"}
+            },
+            {
+                "phone": "+14155555678",
+                "name": "Jane Doe",
+                "variables": {"company": "TechStart"}
+            }
+        ]
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### 3. Configure Schedule
+
+Set when calls should be made:
+
+| Setting | Description |
+|---------|-------------|
+| **Time Zone** | Caller's or fixed time zone |
+| **Call Window** | Hours when calls are allowed (e.g., 9am-5pm) |
+| **Days** | Which days to call (weekdays only, etc.) |
+| **Max Attempts** | How many times to retry unanswered |
+| **Retry Delay** | Wait time between retries |
+
+<Warning>
+**Compliance Note:** Always respect local regulations like TCPA (US) or GDPR (EU). Atoms includes built-in compliance features, but you're responsible for your contact lists.
+</Warning>
+
+### 4. Launch & Monitor
+
+Once launched, track your campaign in real-time:
+
+- **Live calls** — See active calls as they happen
+- **Completion rate** — % of contacts reached
+- **Outcomes** — Success, voicemail, no answer, etc.
+- **Recordings** — Listen to any call
+- **Transcripts** — Read full conversation logs
+
+---
+
+## Campaign Settings
+
+### Dialing Modes
+
+| Mode | Description | Best For |
+|------|-------------|----------|
+| **Sequential** | One call at a time | Low volume, high-touch |
+| **Parallel** | Multiple simultaneous | High volume campaigns |
+| **Predictive** | AI-optimized pacing | Large call centers |
+
+### Retry Logic
+
+Configure what happens when calls aren't answered:
+
+```yaml
+Max Attempts: 3
+Retry After: 2 hours
+Voicemail Action: Leave message / Skip
+Busy Action: Retry in 30 min
+No Answer Action: Retry in 2 hours
+```
+
+### Compliance Features
+
+<CardGroup cols={2}>
+  <Card title="DNC List" icon="ban">
+    Automatically skip Do Not Call numbers
+  </Card>
+  <Card title="Local Presence" icon="map-pin">
+    Use local area codes to increase answer rates
+  </Card>
+  <Card title="Call Recording Consent" icon="microphone-slash">
+    Announce recording as required by law
+  </Card>
+  <Card title="Time Zone Respect" icon="clock">
+    Only call during legal hours
+  </Card>
+</CardGroup>
+
+---
+
+## Analytics & Reporting
+
+Track campaign performance with detailed analytics:
+
+### Key Metrics
+
+| Metric | Description |
+|--------|-------------|
+| **Contact Rate** | % of calls answered by a human |
+| **Completion Rate** | % of calls that completed goal |
+| **Avg Call Duration** | How long calls lasted |
+| **Outcome Distribution** | Success, voicemail, hang up, etc. |
+| **Best Call Times** | When contacts most likely to answer |
+
+### Export Data
+
+Export results as CSV or JSON for analysis:
+
+```python
+results = client.campaigns.export(
+    campaign_id=campaign.id,
+    format="csv"
+)
+```
+
+---
+
+## Best Practices
+
+<Tip>
+**Start small.** Run a pilot with 50-100 contacts before scaling to thousands.
+</Tip>
+
+### Do's ✅
+
+- Test your agent with real calls before launching
+- Segment contacts for personalized scripts
+- Respect time zones and call windows
+- Monitor in real-time and pause if issues arise
+- A/B test different approaches
+
+### Don'ts ❌
+
+- Don't call without clear opt-in consent
+- Don't ignore local regulations (TCPA, GDPR)
+- Don't call outside business hours
+- Don't continue campaigns with high hang-up rates
+
+---
+
+## Pricing
+
+Campaigns are billed per successful call:
+
+| Plan | Rate per Call | Included Calls |
+|------|---------------|----------------|
+| Free | $0.15/min | 50/month |
+| Pro | $0.10/min | 500/month |
+| Enterprise | Custom | Unlimited |
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Create Your First Campaign" icon="rocket" href="/platform/deployment/campaigns/creating">
+    Step-by-step guide
+  </Card>
+  <Card title="Campaign API" icon="code" href="/api/endpoints/campaigns">
+    API reference
+  </Card>
+</CardGroup>

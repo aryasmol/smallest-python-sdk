@@ -1,0 +1,258 @@
+---
+title: "Agent Types: Single Prompt vs Convo Flow"
+description: "Choose the right agent type for your use case"
+---
+
+# Single Prompt vs Convo Flow
+
+Atoms offers two distinct agent types, each optimized for different scenarios. Understanding when to use which will help you build better voice experiences.
+
+---
+
+## Quick Comparison
+
+| Feature | Single Prompt | Convo Flow |
+|---------|---------------|------------|
+| **Flexibility** | High — handles unexpected scenarios | Low — follows strict script |
+| **Setup Time** | Fast — just write a prompt | Longer — define each step |
+| **Best For** | Open-ended conversations | Compliance, scripts |
+| **Edge Cases** | ✅ Handles gracefully | ⚠️ May need fallbacks |
+| **Predictability** | Variable response wording | Consistent, repeatable |
+| **Complexity** | Simple to start | More upfront design |
+
+---
+
+## Single Prompt Agents
+
+<Frame>
+  <img src="/images/diagrams/single-prompt-flow.png" alt="Single Prompt Flow" />
+</Frame>
+
+Single Prompt agents are **flexible and conversational**. You provide high-level instructions, and the LLM handles the conversation dynamically.
+
+### How It Works
+
+You write a system prompt describing:
+- Who the agent is (role, personality)
+- What it should do (goals, capabilities)
+- How it should behave (tone, guardrails)
+
+```text
+You are Maya, a friendly customer support agent for CloudStore.
+
+Your role:
+- Answer questions about orders, shipping, and returns
+- Help customers track their packages
+- Process return requests
+
+Rules:
+- Always be polite and professional
+- If you don't know something, say so
+- Offer to transfer to a human for complex issues
+```
+
+### Best For
+
+<CardGroup cols={2}>
+  <Card title="Customer Support" icon="headset">
+    Handle diverse questions that can't all be scripted
+  </Card>
+  <Card title="Sales Conversations" icon="comments">
+    Natural back-and-forth discussions
+  </Card>
+  <Card title="General Assistants" icon="robot">
+    Multi-purpose agents that need flexibility
+  </Card>
+  <Card title="FAQ Handling" icon="question">
+    Answer questions from a knowledge base
+  </Card>
+</CardGroup>
+
+### Pros & Cons
+
+<Tabs>
+  <Tab title="✅ Pros">
+    - **Quick to build** — Write a prompt and you're live
+    - **Handles edge cases** — LLM adapts to unexpected inputs
+    - **Natural conversations** — Less robotic responses
+    - **Easy to iterate** — Just update the prompt
+  </Tab>
+  <Tab title="⚠️ Cons">
+    - **Less predictable** — Exact wording varies
+    - **May go off-script** — Needs guardrails
+    - **Harder to audit** — Responses aren't predetermined
+  </Tab>
+</Tabs>
+
+---
+
+## Convo Flow Agents
+
+<Frame>
+  <img src="/images/diagrams/convo-flow-diagram.png" alt="Convo Flow Diagram" />
+</Frame>
+
+Convo Flow agents follow a **predefined conversation structure**. You design each step, including exactly what to say and how to handle responses.
+
+### How It Works
+
+You create a flowchart of the conversation:
+
+```yaml
+Step 1: Greeting
+  Agent says: "Hi, thanks for calling Acme Insurance. 
+               I'm here to help with your claim. 
+               Can I have your policy number?"
+  Wait for: policy_number
+  
+Step 2: Verify Identity
+  Agent says: "Thanks! For security, what's your date of birth?"
+  Wait for: date_of_birth
+  Validate: Check against database
+  If invalid: Go to Step 2a (Verification Failed)
+  
+Step 3: Claim Type
+  Agent says: "How can I help you today?"
+  If: "file new claim" → Go to Step 4
+  If: "check status" → Go to Step 5
+  If: "other" → Go to Step 6
+```
+
+### Best For
+
+<CardGroup cols={2}>
+  <Card title="Insurance & Finance" icon="building-columns">
+    Compliance-required scripts
+  </Card>
+  <Card title="Healthcare" icon="hospital">
+    HIPAA-compliant intake forms
+  </Card>
+  <Card title="Surveys" icon="clipboard-list">
+    Structured data collection
+  </Card>
+  <Card title="Verification" icon="shield-check">
+    Identity and security checks
+  </Card>
+</CardGroup>
+
+### Pros & Cons
+
+<Tabs>
+  <Tab title="✅ Pros">
+    - **Predictable** — Know exactly what will be said
+    - **Compliant** — Meets regulatory requirements
+    - **Auditable** — Easy to review and approve
+    - **Consistent** — Same experience every time
+  </Tab>
+  <Tab title="⚠️ Cons">
+    - **Less flexible** — Struggles with unexpected inputs
+    - **More setup** — Need to design all paths
+    - **Maintenance** — Must update flows manually
+  </Tab>
+</Tabs>
+
+---
+
+## Decision Matrix
+
+<Note>
+**When in doubt, start with Single Prompt.** It's faster to build and handles most use cases well. You can always switch to Convo Flow later if needed.
+</Note>
+
+### Choose Single Prompt If...
+
+✅ You want to get started quickly  
+✅ Your conversations are open-ended  
+✅ You need to handle unexpected questions  
+✅ You're using a knowledge base for answers  
+✅ You want natural, varied responses  
+
+### Choose Convo Flow If...
+
+✅ You have strict compliance requirements  
+✅ Your script must be followed exactly  
+✅ You need to collect structured data  
+✅ You want identical experiences every time  
+✅ Legal/compliance must approve wording  
+
+---
+
+## Can I Convert Between Types?
+
+**Single Prompt → Convo Flow:** Yes, but you'll need to design the flow from scratch. The prompt doesn't directly convert.
+
+**Convo Flow → Single Prompt:** Yes, you can distill your flow's logic into a system prompt, though you'll lose the step-by-step guarantees.
+
+---
+
+## Examples Side by Side
+
+<Tabs>
+  <Tab title="Appointment Booking">
+    **Single Prompt Version:**
+    ```text
+    You are an appointment booking assistant for Dr. Smith's office.
+    Help patients schedule, reschedule, or cancel appointments.
+    Check the calendar for availability and book confirmed slots.
+    ```
+    
+    **Convo Flow Version:**
+    ```yaml
+    Step 1: "Hi! Would you like to schedule, reschedule, or cancel?"
+    Step 2: If schedule → "What day works best?"
+    Step 3: "I have 9am, 11am, or 2pm. Which works?"
+    Step 4: "Perfect! I've booked you for [time]. See you then!"
+    ```
+    
+    **Recommendation:** Both work well. Use Convo Flow if you want identical wording every time.
+  </Tab>
+  
+  <Tab title="Order Status">
+    **Single Prompt Version:**
+    ```text
+    You help customers check their order status.
+    Use the check_order_status tool to look up orders.
+    Be helpful and provide shipping updates.
+    ```
+    
+    **Convo Flow Version:**
+    ```yaml
+    Step 1: "What's your order number?"
+    Step 2: [Call API]
+    Step 3: "Your order is [status]. It will arrive [date]."
+    Step 4: "Anything else I can help with?"
+    ```
+    
+    **Recommendation:** Single Prompt is better — customers ask in many different ways.
+  </Tab>
+  
+  <Tab title="Insurance Claim">
+    **Single Prompt Version:**
+    Not recommended — too many compliance requirements.
+    
+    **Convo Flow Version:**
+    ```yaml
+    Step 1: [Required disclaimer]
+    Step 2: [Collect policy number]
+    Step 3: [Verify identity - DOB, last 4 SSN]
+    Step 4: [Collect claim details]
+    Step 5: [Read back for confirmation]
+    Step 6: [Provider claim number and next steps]
+    ```
+    
+    **Recommendation:** Convo Flow required — compliance needs exact wording.
+  </Tab>
+</Tabs>
+
+---
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card title="Build Single Prompt Agent" icon="rocket" href="/platform/building-agents/single-prompt/overview">
+    Quick and flexible setup
+  </Card>
+  <Card title="Build Convo Flow Agent" icon="sitemap" href="/platform/building-agents/convo-flow/overview">
+    Scripted, predictable experience
+  </Card>
+</CardGroup>

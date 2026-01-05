@@ -1,0 +1,52 @@
+---
+title: "Configuration"
+sidebarTitle: "Overview"
+description: "Configure system prompts, LLM settings, and voice parameters."
+---
+
+Agent configuration determines how your agent thinks, speaks, and responds. This section covers prompts, model selection, and voice settings.
+
+<Card title="Start Here" icon="play" href="/dev/build/agents/agent-configuration/prompts">
+  Begin with System Prompts to define your agent's personality.
+</Card>
+
+---
+
+## Pages
+
+<CardGroup cols={2}>
+  <Card title="System Prompts" icon="message" href="/dev/build/agents/agent-configuration/prompts">
+    Define personality, behavior rules, and conversation boundaries.
+  </Card>
+  <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
+    Choose models, set temperature, configure streaming.
+  </Card>
+  <Card title="Bring Your Own Model" icon="plug" href="/dev/build/agents/agent-configuration/byom">
+    Use Groq, Together.ai, Azure, or local models.
+  </Card>
+  <Card title="Voice Settings" icon="volume-high" href="/dev/build/agents/agent-configuration/voice-settings">
+    Select voices, adjust speech rate, add pronunciation rules.
+  </Card>
+</CardGroup>
+
+---
+
+## Configuration Quick Reference
+
+| Setting | Purpose | Common Values |
+|---------|---------|---------------|
+| **Model** | LLM for response generation | `gpt-4o-mini`, `llama-3.1-70b` |
+| **Temperature** | Response randomness | 0.3 (consistent) to 0.7 (creative) |
+| **Max Tokens** | Response length limit | 100–500 for voice |
+| **Base URL** | Custom model endpoint | Groq, Azure, local |
+
+---
+
+## When to Configure What
+
+| Use Case | Key Settings |
+|----------|--------------|
+| **Customer support** | Low temperature (0.3), clear rules, tool guidance |
+| **Sales agent** | Higher temperature (0.7), engaging personality |
+| **Low latency** | Groq via BYOM, smaller models |
+| **Cost optimization** | GPT-4o-mini, token limits |

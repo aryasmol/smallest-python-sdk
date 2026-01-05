@@ -1,0 +1,278 @@
+---
+title: "Graph"
+description: "Connect nodes into event processing pipelines."
+---
+
+A **Graph** defines how nodes are connected. Events flow through the graph from parent nodes to child nodes, creating a processing pipeline for your agent logic.
+
+<Info>
+  The Atoms graph is a **DAG** (Directed Acyclic Graph). Events can flow through multiple branches, but never in circles.
+</Info>
+
+---
+
+## How Graphs Work
+
+When you call `session.add_edge(parent, child)`, you're creating a connection. Events emitted by the parent via `send_event()` are automatically queued for the child.
+
+```
+User Input → [Root] → [Your Nodes] → [Sink] → User Output
+```
+
+The session automatically creates two special nodes:
+- **Root**: Entry point—receives events from the WebSocket
+- **Sink**: Exit point—sends events back to the WebSocket
+
+---
+
+## Building a Graph
+
+### Step 1: Add Nodes
+
+```python
+async def setup(session: AgentSession):
+    logger = LoggerNode()
+    agent = SalesAgent()
+    analytics = AnalyticsNode()
+    
+    session.add_node(logger)
+    session.add_node(agent)
+    session.add_node(analytics)
+```
+
+### Step 2: Connect with Edges
+
+```python
+    # Define the flow: Logger → Agent → Analytics
+    session.add_edge(logger, agent)
+    session.add_edge(agent, analytics)
+    
+    await session.start()
+```
+
+### The Resulting Graph
+
+```
+[Root] → [Logger] → [Agent] → [Analytics] → [Sink]
+```
+
+---
+
+## Graph Patterns
+
+<Tabs>
+  <Tab title="Linear">
+    The simplest pattern—events flow sequentially through each node.
+    
+    ```python
+    session.add_edge(node_a, node_b)
+    session.add_edge(node_b, node_c)
+    ```
+    
+    ```
+    [Root] → [A] → [B] → [C] → [Sink]
+    ```
+    
+    **Use case:** Simple pipelines with logging, validation, then processing.
+  </Tab>
+  
+  <Tab title="Fork (Branching)">
+    One parent sends to multiple children—events are **copied** to each.
+    
+    ```python
+    session.add_edge(router, sales_agent)
+    session.add_edge(router, support_agent)
+    ```
+    
+    ```
+    [Root] → [Router] ─┬→ [Sales] → [Sink]
+                       └→ [Support] → [Sink]
+    ```
+    
+    **Use case:** Intent-based routing to specialized agents.
+  </Tab>
+  
+  <Tab title="Join (Merging)">
+    Multiple parents send to one child.
+    
+    ```python
+    session.add_edge(sales_agent, aggregator)
+    session.add_edge(support_agent, aggregator)
+    ```
+    
+    ```
+    [Sales] ───┐
+               ├→ [Aggregator] → [Sink]
+    [Support] ─┘
+    ```
+    
+    **Use case:** Collecting responses from parallel agents.
+  </Tab>
+  
+  <Tab title="Diamond">
+    Fork then join—parallel processing with aggregation.
+    
+    ```python
+    session.add_edge(splitter, path_a)
+    session.add_edge(splitter, path_b)
+    session.add_edge(path_a, merger)
+    session.add_edge(path_b, merger)
+    ```
+    
+    ```
+    [Root] → [Splitter] ─┬→ [A] ─┐
+                         └→ [B] ─┴→ [Merger] → [Sink]
+    ```
+    
+    **Use case:** Parallel enrichment (e.g., fetch from CRM + database simultaneously).
+  </Tab>
+</Tabs>
+
+---
+
+## Automatic Connections
+
+Nodes without explicit parents connect to **Root**. Nodes without explicit children connect to **Sink**.
+
+```python
+# Just add one node with no edges:
+session.add_node(my_agent)
+
+# Automatically becomes:
+# [Root] → [my_agent] → [Sink]
+```
+
+This means a minimal agent only needs:
+
+```python
+async def setup(session: AgentSession):
+    session.add_node(SalesAgent())
+    await session.start()
+    await session.wait_until_complete()
+```
+
+---
+
+## Cycle Detection
+
+Graphs **must not** contain cycles. The session validates this at startup:
+
+```python
+# This will FAIL
+session.add_edge(node_a, node_b)
+session.add_edge(node_b, node_c)
+session.add_edge(node_c, node_a)  # Creates a cycle!
+
+await session.start()  
+# Raises: ValueError("Graph contains cycles")
+```
+
+<Warning>
+  Cycles would cause infinite event loops. The framework prevents this at startup, but design your graphs as DAGs from the start.
+</Warning>
+
+---
+
+## Event Flow in Detail
+
+When a node calls `send_event()`:
+
+1. The event is queued for each child node
+2. Each child's `process_event()` is called asynchronously
+3. Children can further propagate via their own `send_event()`
+
+```python
+class ParentNode(Node):
+    async def process_event(self, event):
+        # Modify the event if needed
+        event.metadata["processed_by"] = self.name
+        
+        # Queue for all children
+        await self.send_event(event)
+```
+
+<Info>
+  Each node has its own event queue. Multiple events can be queued while a node is processing, and they'll be handled in order.
+</Info>
+
+---
+
+## Custom Routing
+
+For dynamic routing, don't use `send_event()`—directly queue to specific children:
+
+```python
+class RouterNode(Node):
+    def __init__(self, sales_node, support_node):
+        super().__init__(name="router")
+        self.sales = sales_node
+        self.support = support_node
+    
+    async def process_event(self, event):
+        intent = self.classify(event)
+        
+        if intent == "sales":
+            await self.sales.queue_event(event)
+        elif intent == "support":
+            await self.support.queue_event(event)
+        else:
+            # Fallback: send to all children normally
+            await self.send_event(event)
+```
+
+---
+
+## Debugging Graphs
+
+### Visualize the Graph
+
+Log the node connections at startup:
+
+```python
+async def setup(session: AgentSession):
+    # Add nodes and edges...
+    
+    await session.start()
+    
+    # Log the graph structure
+    for node in session.nodes:
+        children = [c.name for c in node._children]
+        logger.info(f"{node.name} → {children}")
+    
+    await session.wait_until_complete()
+```
+
+### Trace Event Flow
+
+Add a logger node at the start:
+
+```python
+class TracerNode(Node):
+    async def process_event(self, event):
+        logger.debug(f"[{self.name}] {event.type}: {event}")
+        await self.send_event(event)
+```
+
+---
+
+## Best Practices
+
+| Practice | Why |
+|----------|-----|
+| **Keep graphs shallow** | Deep nesting adds latency and complexity |
+| **Use meaningful node names** | Makes debugging much easier |
+| **Avoid fan-out > 3** | More than 3 children often indicates design issues |
+| **Document your graph** | Draw the intended flow before coding |
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Events" icon="bolt" href="/dev/introduction/core-concepts/events">
+    Understand the event types flowing through graphs.
+  </Card>
+  <Card title="Nodes" icon="cube" href="/dev/introduction/core-concepts/nodes">
+    Deep dive into node implementation.
+  </Card>
+</CardGroup>

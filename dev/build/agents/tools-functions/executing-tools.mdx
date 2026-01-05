@@ -1,0 +1,236 @@
+---
+title: "Executing Tools"
+description: "Handle tool calls in your agent's response loop."
+---
+
+When the LLM decides to use a tool, it returns tool calls instead of (or alongside) content. Your agent must detect these, execute the tools, and continue the conversation.
+
+## Basic Execution
+
+```python
+async def generate_response(self):
+    response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True,
+        tools=self.tool_schemas
+    )
+    
+    tool_calls = []
+    
+    # Collect tool calls while streaming
+    async for chunk in response:
+        if chunk.content:
+            yield chunk.content
+        if chunk.tool_calls:
+            tool_calls.extend(chunk.tool_calls)
+    
+    # Execute if tools were called
+    if tool_calls:
+        results = await self.tool_registry.execute(tool_calls)
+        
+        # Add results to context
+        for result in results:
+            self.context.add_message({
+                "role": "tool",
+                "tool_call_id": result.tool_call_id,
+                "content": result.content
+            })
+        
+        # Generate follow-up with results
+        followup = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in followup:
+            if chunk.content:
+                yield chunk.content
+```
+
+## Execution Flow
+
+```
+1. LLM returns tool_calls in response
+   ↓
+2. Collect tool_calls while streaming content
+   ↓
+3. Execute tools via registry.execute()
+   ↓  
+4. Add results to context as "tool" messages
+   ↓
+5. Call LLM again to generate final response
+```
+
+## Parallel Execution
+
+By default, tools execute in parallel:
+
+```python
+# These execute concurrently
+results = await self.tool_registry.execute([
+    {"name": "get_weather", "arguments": {"city": "NYC"}},
+    {"name": "get_time", "arguments": {"timezone": "EST"}}
+])
+```
+
+## Sequential Execution
+
+For dependent operations:
+
+```python
+results = await self.tool_registry.execute(tool_calls, parallel=False)
+```
+
+## Intermediate Feedback
+
+Provide feedback while tools execute:
+
+```python
+async def generate_response(self):
+    response = await self.llm.chat(
+        messages=self.context.messages,
+        stream=True,
+        tools=self.tool_schemas
+    )
+    
+    tool_calls = []
+    
+    async for chunk in response:
+        if chunk.content:
+            yield chunk.content
+        if chunk.tool_calls:
+            tool_calls.extend(chunk.tool_calls)
+    
+    if tool_calls:
+        # Immediate feedback
+        yield " Let me check that for you. "
+        
+        results = await self.tool_registry.execute(tool_calls)
+        
+        for result in results:
+            self.context.add_message({
+                "role": "tool",
+                "tool_call_id": result.tool_call_id,
+                "content": result.content
+            })
+        
+        # Continue with results
+        followup = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in followup:
+            if chunk.content:
+                yield chunk.content
+```
+
+## Error Handling
+
+Handle execution failures gracefully:
+
+```python
+async def generate_response(self):
+    # ... get tool_calls ...
+    
+    if tool_calls:
+        try:
+            results = await self.tool_registry.execute(tool_calls)
+            
+            for result in results:
+                self.context.add_message({
+                    "role": "tool",
+                    "tool_call_id": result.tool_call_id,
+                    "content": result.content
+                })
+                
+        except Exception as e:
+            logger.error(f"Tool execution failed: {e}")
+            
+            # Add error message so LLM can respond appropriately
+            for call in tool_calls:
+                self.context.add_message({
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": json.dumps({"error": "Tool execution failed"})
+                })
+        
+        # LLM will handle the error gracefully
+        followup = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in followup:
+            if chunk.content:
+                yield chunk.content
+```
+
+## Timeouts
+
+Set execution timeouts for long-running tools:
+
+```python
+import asyncio
+
+async def generate_response(self):
+    # ... get tool_calls ...
+    
+    if tool_calls:
+        try:
+            results = await asyncio.wait_for(
+                self.tool_registry.execute(tool_calls),
+                timeout=10.0  # 10 second timeout
+            )
+        except asyncio.TimeoutError:
+            yield "That's taking longer than expected. Let me try something else."
+            return
+```
+
+## Chained Tool Calls
+
+Handle LLM requesting multiple rounds of tools:
+
+```python
+async def generate_response(self):
+    max_rounds = 3
+    
+    for round in range(max_rounds):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True,
+            tools=self.tool_schemas
+        )
+        
+        tool_calls = []
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            if chunk.tool_calls:
+                tool_calls.extend(chunk.tool_calls)
+        
+        if not tool_calls:
+            break  # No more tools, done
+        
+        # Execute and add results
+        results = await self.tool_registry.execute(tool_calls)
+        
+        for result in results:
+            self.context.add_message({
+                "role": "tool",
+                "tool_call_id": result.tool_call_id,
+                "content": result.content
+            })
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Handling Results" icon="arrows-rotate" href="/dev/build/agents/tools-functions/tool-context">
+    Format results for natural responses.
+  </Card>
+  <Card title="Streaming" icon="water" href="/dev/build/agents/agent-patterns/streaming">
+    Optimize response latency.
+  </Card>
+</CardGroup>

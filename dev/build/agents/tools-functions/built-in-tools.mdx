@@ -1,0 +1,259 @@
+---
+title: "Built-in Tools"
+description: "Pre-built tools available in the Atoms SDK"
+---
+
+# Built-in Tools
+
+The Atoms SDK provides a powerful tool system that allows your agents to call functions and external APIs during conversations.
+
+## Tool System Overview
+
+Tools are functions that the LLM can decide to call based on the conversation. They're declared using the `@function_tool` decorator:
+
+```python
+from smallestai.atoms.agent.tools import function_tool
+
+@function_tool()
+def get_weather(location: str, unit: str = "celsius"):
+    """Get current weather for a location.
+    
+    Args:
+        location: City and state, e.g., "San Francisco, CA"
+        unit: Temperature unit (celsius or fahrenheit)
+    """
+    return {"temp": 72, "conditions": "Sunny"}
+```
+
+## @function_tool Decorator
+
+The decorator automatically extracts:
+- Function name
+- Description from docstring
+- Parameter types from type hints
+- Parameter descriptions from docstring
+
+```python
+from smallestai.atoms.agent.tools import function_tool
+
+@function_tool()
+async def my_tool(param1: str, param2: int = 10):
+    """Tool description goes here.
+    
+    Args:
+        param1: Description of param1
+        param2: Description of param2
+    """
+    return {"result": "value"}
+```
+
+### Custom Name and Description
+
+Override the auto-extracted values:
+
+```python
+@function_tool(
+    name="custom_tool_name",
+    description="Custom description"
+)
+def my_tool(x: int):
+    pass
+```
+
+## Tool Registry
+
+The `ToolRegistry` manages tool discovery and execution:
+
+```python
+from smallestai.atoms.agent.tools import ToolRegistry, function_tool
+
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__()
+        
+        # Create registry
+        self.tool_registry = ToolRegistry()
+        
+        # Discover tools in this class
+        self.tool_registry.discover(self)
+        
+        # Get schemas for LLM
+        self.tool_schemas = self.tool_registry.get_schemas()
+    
+    @function_tool()
+    def my_tool(self, x: str):
+        """My tool description."""
+        return {"result": x}
+```
+
+### Execute Tools
+
+```python
+from smallestai.atoms.agent.clients.types import ToolCall
+
+# Tool calls come from LLM response
+tool_calls: List[ToolCall] = response.tool_calls
+
+# Execute all tool calls
+results = await self.tool_registry.execute(
+    tool_calls=tool_calls,
+    parallel=True  # Execute in parallel
+)
+```
+
+## Common Built-in Patterns
+
+### End Call Tool
+
+```python
+from smallestai.atoms.agent.events import SDKAgentEndCallEvent
+
+@function_tool()
+async def end_call(self):
+    """End the current conversation when the user indicates they're done."""
+    await self.send_event(SDKAgentEndCallEvent())
+    return None
+```
+
+### Transfer Call Tool
+
+```python
+from smallestai.atoms.agent.events import (
+    SDKAgentTransferConversationEvent,
+    TransferOption,
+    TransferOptionType
+)
+
+@function_tool()
+async def transfer_to_human(self, reason: str):
+    """Transfer the call to a human agent.
+    
+    Args:
+        reason: Reason for the transfer
+    """
+    await self.send_event(SDKAgentTransferConversationEvent(
+        transfer_call_number="+1234567890",
+        transfer_options=TransferOption(
+            type=TransferOptionType.COLD_TRANSFER
+        ),
+        on_hold_music="ringtone"
+    ))
+    return {"status": "transferring", "reason": reason}
+```
+
+## Tool Calling Flow
+
+Here's how tools integrate with LLM responses:
+
+```python
+class ToolCallingAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__()
+        self.llm = OpenAIClient(model="gpt-4o")
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.discover(self)
+    
+    async def generate_response(self):
+        # First LLM call - may include tool calls
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True,
+            tools=self.tool_registry.get_schemas()
+        )
+        
+        tool_calls = []
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            if chunk.tool_calls:
+                tool_calls.extend(chunk.tool_calls)
+        
+        # If there were tool calls, execute and continue
+        if tool_calls:
+            results = await self.tool_registry.execute(
+                tool_calls=tool_calls,
+                parallel=True
+            )
+            
+            # Add tool results to context
+            self.context.add_messages([
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.name,
+                                "arguments": str(tc.arguments)
+                            }
+                        }
+                        for tc in tool_calls
+                    ]
+                },
+                *[
+                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                    for tc, result in zip(tool_calls, results)
+                ]
+            ])
+            
+            # Final response incorporating tool results
+            final = await self.llm.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            
+            async for chunk in final:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## Tool Utilities
+
+### is_function_tool
+
+Check if a function is decorated:
+
+```python
+from smallestai.atoms.agent.tools import is_function_tool
+
+@function_tool()
+def my_tool(): pass
+
+assert is_function_tool(my_tool) == True
+assert is_function_tool(print) == False
+```
+
+### find_function_tools
+
+Discover all tools in an object:
+
+```python
+from smallestai.atoms.agent.tools import find_function_tools
+
+class MyClass:
+    @function_tool()
+    def tool_a(self): pass
+    
+    @function_tool()
+    def tool_b(self): pass
+
+obj = MyClass()
+tools = find_function_tools(obj)  # Returns [tool_a, tool_b]
+```
+
+## Best Practices
+
+1. **Clear descriptions** - Write clear docstrings for each tool
+2. **Type hints** - Always include type hints for parameters
+3. **Handle errors** - Return error info instead of raising exceptions
+4. **Keep tools focused** - One tool should do one thing
+5. **Document parameters** - Use Google/NumPy docstring format
+
+## Next Steps
+
+- [Creating Custom Tools](/dev/build/agents/tools-functions/creating-custom-tools) - Build your own tools
+- [Tool Composition](/dev/build/agents/tools-functions/tool-composition) - Combine tools
+- [Examples](/dev/build/agents/tools-functions/examples) - Working examples

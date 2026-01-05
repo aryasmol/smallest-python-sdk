@@ -1,0 +1,250 @@
+---
+title: "API Keys & Authentication"
+description: "Create and manage API keys for programmatic access"
+---
+
+# API Keys & Authentication
+
+API keys allow you to integrate Atoms with your applications programmatically. This guide covers creating, managing, and securing your API keys.
+
+---
+
+## Creating API Keys
+
+<Steps>
+  <Step title="Go to API Settings">
+    Navigate to **Settings → API Keys**
+  </Step>
+  <Step title="Create New Key">
+    Click **+ Create API Key**
+  </Step>
+  <Step title="Name Your Key">
+    Give it a descriptive name (e.g., "Production Server", "Dev Testing")
+  </Step>
+  <Step title="Set Permissions">
+    Choose what the key can access (optional, Pro+ only)
+  </Step>
+  <Step title="Copy & Save">
+    **Copy immediately!** The full key is only shown once.
+  </Step>
+</Steps>
+
+<Warning>
+**Save your key securely!** API keys are only displayed once. If you lose it, you'll need to create a new one.
+</Warning>
+
+---
+
+## Using API Keys
+
+### Authentication Header
+
+All API requests must include your key in the `Authorization` header:
+
+```bash
+curl -X GET https://api.smallest.ai/v1/agents \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+### SDK Authentication
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from atoms import Atoms
+    
+    # Option 1: Pass directly
+    client = Atoms(api_key="your-api-key")
+    
+    # Option 2: Use environment variable (recommended)
+    # Set ATOMS_API_KEY in your environment
+    client = Atoms()
+    ```
+  </Tab>
+  
+  <Tab title="Node.js">
+    ```typescript
+    import { Atoms } from '@atoms/sdk';
+    
+    // Option 1: Pass directly
+    const client = new Atoms({ apiKey: 'your-api-key' });
+    
+    // Option 2: Use environment variable (recommended)
+    // Set ATOMS_API_KEY in your environment
+    const client = new Atoms();
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+**Best Practice:** Use environment variables instead of hardcoding keys in your code.
+</Tip>
+
+---
+
+## API Key Types
+
+| Type | Description | Best For |
+|------|-------------|----------|
+| **Full Access** | All permissions | Server-side backends |
+| **Read Only** | GET requests only | Analytics, monitoring |
+| **Agents Only** | Agent CRUD operations | CI/CD deployments |
+| **Calls Only** | Call operations | Telephony integrations |
+
+<Info>
+**Scoped keys** are available on Pro and Enterprise plans. Free tier includes only full-access keys.
+</Info>
+
+---
+
+## Managing API Keys
+
+### View Active Keys
+
+Go to **Settings → API Keys** to see all your keys:
+
+| Name | Created | Last Used | Permissions | Actions |
+|------|---------|-----------|-------------|---------|
+| Production | Jan 1, 2024 | 5 min ago | Full Access | [Revoke] |
+| CI/CD | Dec 15, 2023 | 1 day ago | Agents Only | [Revoke] |
+| Local Dev | Nov 1, 2023 | 30 days ago | Full Access | [Revoke] |
+
+### Rotate Keys
+
+For security, regularly rotate your API keys:
+
+1. Create a new key
+2. Update your applications to use the new key
+3. Verify everything works
+4. Revoke the old key
+
+<Warning>
+**Revoking a key is immediate and irreversible.** Any applications using that key will stop working instantly.
+</Warning>
+
+### Revoke Keys
+
+To revoke a key:
+1. Go to **Settings → API Keys**
+2. Find the key to revoke
+3. Click **Revoke**
+4. Confirm the action
+
+---
+
+## Security Best Practices
+
+### Do's ✅
+
+<CardGroup cols={2}>
+  <Card title="Use Environment Variables" icon="leaf">
+    Never hardcode keys in source code
+  </Card>
+  <Card title="Rotate Regularly" icon="arrows-rotate">
+    Change keys every 90 days
+  </Card>
+  <Card title="Use Minimal Permissions" icon="lock">
+    Give keys only the access they need
+  </Card>
+  <Card title="Monitor Usage" icon="eye">
+    Check API logs for unusual activity
+  </Card>
+</CardGroup>
+
+### Don'ts ❌
+
+- ❌ Never commit keys to git
+- ❌ Never share keys in chat/email
+- ❌ Never use production keys for development
+- ❌ Never embed keys in client-side code
+
+### If Your Key Is Compromised
+
+1. **Revoke immediately** — Go to Settings → API Keys → Revoke
+2. **Create a new key** — Generate a fresh key
+3. **Update applications** — Deploy with the new key
+4. **Review logs** — Check for unauthorized usage
+
+---
+
+## Rate Limits
+
+API keys have rate limits based on your plan:
+
+| Plan | Requests/Second | Requests/Day |
+|------|-----------------|--------------|
+| Free | 10 | 1,000 |
+| Pro | 100 | 100,000 |
+| Enterprise | Custom | Custom |
+
+### Rate Limit Headers
+
+Every response includes rate limit information:
+
+```
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1705312800
+```
+
+### Handling 429 Errors
+
+If you exceed limits, you'll receive a `429 Too Many Requests` response:
+
+```python
+import time
+from atoms import Atoms, RateLimitError
+
+client = Atoms()
+
+try:
+    agent = client.agents.create(...)
+except RateLimitError as e:
+    time.sleep(e.retry_after)
+    agent = client.agents.create(...)
+```
+
+---
+
+## IP Allowlisting (Enterprise)
+
+Enterprise customers can restrict API key usage to specific IP addresses:
+
+1. Go to **Settings → API Keys → [Key] → Security**
+2. Enable **IP Allowlisting**
+3. Add allowed IP addresses or CIDR ranges
+4. Save
+
+Requests from non-allowed IPs will be rejected with `403 Forbidden`.
+
+---
+
+## Webhooks Authentication
+
+Outbound webhooks from Atoms include a signature for verification:
+
+```python
+import hmac
+import hashlib
+
+def verify_webhook(payload, signature, secret):
+    expected = hmac.new(
+        secret.encode(),
+        payload.encode(),
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(signature, expected)
+```
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Full API documentation
+  </Card>
+  <Card title="Security Overview" icon="shield" href="/intro/admin/security">
+    Platform security details
+  </Card>
+</CardGroup>

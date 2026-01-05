@@ -1,0 +1,303 @@
+---
+title: "Telephony"
+description: "Phone numbers, call routing, and telecom infrastructure"
+---
+
+# Telephony Infrastructure
+
+Atoms provides enterprise-grade telephony so you can focus on building great voice experiences, not managing phone infrastructure.
+
+<CardGroup cols={3}>
+  <Card title="Global Coverage" icon="globe">
+    Phone numbers in 40+ countries
+  </Card>
+  <Card title="Instant Provisioning" icon="bolt">
+    Buy and deploy numbers in seconds
+  </Card>
+  <Card title="99.9% Uptime" icon="shield-check">
+    Carrier-grade reliability
+  </Card>
+</CardGroup>
+
+---
+
+## Phone Numbers
+
+### Buy Numbers Instantly
+
+Get phone numbers in seconds — no contracts, no setup fees:
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Go to **Phone Numbers** in the sidebar
+    2. Click **Buy Number**
+    3. Select country and type
+    4. Choose area code (if available)
+    5. Click **Purchase**
+    
+    Your number is live immediately!
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    number = client.phone_numbers.purchase(
+        country="US",
+        type="local",
+        area_code="415"  # San Francisco
+    )
+    
+    print(f"New number: {number.number}")
+    # +1 (415) 555-1234
+    ```
+  </Tab>
+</Tabs>
+
+### Number Types
+
+| Type | Description | Best For |
+|------|-------------|----------|
+| **Local** | Area-code specific | Local presence, regional campaigns |
+| **Toll-Free** | 800, 888, 877, etc. | National support lines |
+| **Mobile** | Cell phone numbers | SMS + voice, international |
+
+### Country Coverage
+
+<Tabs>
+  <Tab title="North America">
+    🇺🇸 United States (all area codes)  
+    🇨🇦 Canada  
+    🇲🇽 Mexico  
+  </Tab>
+  <Tab title="Europe">
+    🇬🇧 United Kingdom  
+    🇩🇪 Germany  
+    🇫🇷 France  
+    🇪🇸 Spain  
+    🇮🇹 Italy  
+    🇳🇱 Netherlands  
+    + 20 more
+  </Tab>
+  <Tab title="Asia Pacific">
+    🇦🇺 Australia  
+    🇯🇵 Japan  
+    🇸🇬 Singapore  
+    🇭🇰 Hong Kong  
+    🇮🇳 India  
+    + more
+  </Tab>
+</Tabs>
+
+---
+
+## Inbound Calls
+
+When someone calls your number, Atoms routes it to your agent:
+
+```mermaid
+graph LR
+    A[Caller] -->|Dials| B[Your Number]
+    B -->|Routes to| C[Your Agent]
+    C -->|Answers| A
+```
+
+### Configuration Options
+
+| Setting | Description |
+|---------|-------------|
+| **Default Agent** | Which agent handles calls |
+| **Business Hours** | When to accept calls |
+| **After Hours** | Voicemail, message, or forward |
+| **Max Queue** | How many calls to queue |
+| **Queue Music** | Hold music/message |
+
+### Call Routing
+
+Route calls based on conditions:
+
+```python
+client.phone_numbers.update(
+    number_id=number.id,
+    routing={
+        "default_agent": "agent_support",
+        "rules": [
+            {
+                "condition": "time_of_day",
+                "start": "09:00",
+                "end": "17:00",
+                "agent": "agent_support"
+            },
+            {
+                "condition": "after_hours",
+                "action": "voicemail"
+            }
+        ]
+    }
+)
+```
+
+---
+
+## Outbound Calls
+
+Make calls from your agent to customers:
+
+<Tabs>
+  <Tab title="Single Call">
+    ```python
+    call = client.calls.create(
+        agent_id="agent_123",
+        to="+14155551234",
+        from_="+14155550000"  # Your Atoms number
+    )
+    ```
+  </Tab>
+  <Tab title="Campaign">
+    See [Campaigns](/intro/capabilities/campaigns) for bulk calling.
+  </Tab>
+</Tabs>
+
+### Caller ID
+
+Your Atoms number appears as the caller ID. For outbound campaigns:
+
+- **Local Presence:** Match recipient's area code for higher answer rates
+- **Verified IDs:** Use your business name (requires verification)
+- **Custom:** Set any verified number
+
+---
+
+## Call Features
+
+### Call Recording
+
+Record all calls for quality assurance and compliance:
+
+```python
+client.phone_numbers.update(
+    number_id=number.id,
+    recording={
+        "enabled": True,
+        "consent_message": "This call may be recorded for quality purposes."
+    }
+)
+```
+
+Recordings are stored securely and accessible via API/dashboard.
+
+### Call Transfer
+
+Transfer calls to human agents or external numbers:
+
+```python
+# In your agent's tools
+{
+    "name": "transfer_to_human",
+    "action": "transfer",
+    "destination": "+14155559999",
+    "announce": "Connecting you to a specialist..."
+}
+```
+
+Transfer types:
+- **Warm transfer:** Agent briefs human before connecting
+- **Cold transfer:** Direct handoff
+- **Conference:** Agent stays on call
+
+### DTMF (Keypad Input)
+
+Handle keypad presses in your agent:
+
+```text
+If the customer presses 1, confirm their appointment.
+If they press 2, reschedule.
+If they press 0, transfer to a human.
+```
+
+---
+
+## Call Quality
+
+### What Affects Quality
+
+| Factor | Impact | Solution |
+|--------|--------|----------|
+| Carrier quality | Audio clarity | We use Tier-1 carriers |
+| Network latency | Delay in conversation | Edge nodes globally |
+| Codec | Compression artifacts | HD voice codecs |
+| Background noise | Hard to understand | Noise suppression |
+
+### Monitoring
+
+Track call quality metrics:
+
+- **MOS Score:** Mean Opinion Score (1-5)
+- **Jitter:** Variation in packet timing
+- **Packet Loss:** % of audio lost
+- **Latency:** Delay in milliseconds
+
+<Info>
+**Average MOS score:** 4.2/5.0 — equivalent to HD voice quality
+</Info>
+
+---
+
+## Compliance
+
+### Built-in Protections
+
+<CardGroup cols={2}>
+  <Card title="TCPA Compliance" icon="gavel">
+    Automatic time zone checking and call windows
+  </Card>
+  <Card title="DNC Integration" icon="ban">
+    Check against Do Not Call lists
+  </Card>
+  <Card title="Call Recording Consent" icon="microphone">
+    Configurable consent announcements
+  </Card>
+  <Card title="Opt-Out Handling" icon="phone-slash">
+    Automatically honor unsubscribe requests
+  </Card>
+</CardGroup>
+
+### Your Responsibilities
+
+While Atoms provides compliance tools, you're responsible for:
+
+- Obtaining proper consent for calls
+- Maintaining accurate contact lists
+- Honoring opt-out requests
+- Following local regulations
+
+---
+
+## Pricing
+
+### Phone Numbers
+
+| Type | Monthly | Per Minute |
+|------|---------|------------|
+| US Local | $2/mo | $0.01 inbound / $0.02 outbound |
+| US Toll-Free | $3/mo | $0.03 inbound / $0.03 outbound |
+| UK Local | $3/mo | $0.02 inbound / $0.03 outbound |
+| Custom | Contact us | Volume discounts |
+
+### Included in All Plans
+
+- Unlimited inbound calls (pay per minute)
+- Call recording storage (90 days)
+- Basic analytics
+- API access
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Buy Your First Number" icon="phone" href="/platform/deployment/phone-numbers/buying">
+    Step-by-step guide
+  </Card>
+  <Card title="Phone Numbers API" icon="code" href="/api/endpoints/phone-numbers">
+    API reference
+  </Card>
+</CardGroup>

@@ -1,0 +1,54 @@
+---
+title: "Tools"
+sidebarTitle: "Overview"
+description: "Give your agent capabilities to perform actions during conversations."
+---
+
+Tools let your agent call APIs, query databases, look up information, and execute actions during conversations. Define Python methods, and the SDK handles schema generation and execution.
+
+<Card title="Start Here" icon="play" href="/dev/build/agents/tools-functions/defining-tools">
+  Begin with Defining Tools to create your first function.
+</Card>
+
+---
+
+## Pages
+
+<CardGroup cols={2}>
+  <Card title="Defining Tools" icon="code" href="/dev/build/agents/tools-functions/defining-tools">
+    Create tools with the `@function_tool` decorator.
+  </Card>
+  <Card title="Tool Registry" icon="folder-open" href="/dev/build/agents/tools-functions/tool-registry">
+    Discover and manage tool schemas.
+  </Card>
+  <Card title="Executing Tools" icon="play" href="/dev/build/agents/tools-functions/executing-tools">
+    Handle tool calls in your response loop.
+  </Card>
+  <Card title="Handling Results" icon="check" href="/dev/build/agents/tools-functions/tool-context">
+    Feed results back to the LLM.
+  </Card>
+</CardGroup>
+
+---
+
+## How Tools Work
+
+| Step | Description |
+|------|-------------|
+| 1. **Define** | Create a method with `@function_tool` decorator |
+| 2. **Discover** | Registry scans for tools and generates schemas |
+| 3. **Request** | LLM decides to call tool(s) based on conversation |
+| 4. **Execute** | Registry runs the method with provided arguments |
+| 5. **Return** | Results added to context for LLM to verbalize |
+
+---
+
+## Common Tool Patterns
+
+| Pattern | Example Use Case |
+|---------|------------------|
+| **Data lookup** | Check order status, account balance |
+| **API calls** | Search products, fetch weather |
+| **State mutation** | Update customer profile, add to cart |
+| **Scheduling** | Book appointment, set reminder |
+| **Transfers** | Hand off to specialist agent |

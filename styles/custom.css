@@ -1,0 +1,38 @@
+/* Custom CSS for Atoms documentation */
+/* TOC indicator line styling */
+
+/* Target the table of contents links */
+[class*="TableOfContents"] a,
+[class*="toc"] a {
+  position: relative;
+  padding-left: 12px;
+  border-left: 1px solid #e5e7eb;
+  transition: border-color 0.15s ease;
+}
+
+[class*="TableOfContents"] a:hover,
+[class*="toc"] a:hover {
+  border-left-color: #9ca3af;
+}
+
+/* Active state with indicator line */
+[class*="TableOfContents"] a[data-active="true"],
+[class*="TableOfContents"] a.active,
+[class*="toc"] a[data-active="true"],
+[class*="toc"] a.active,
+[aria-current="true"] {
+  border-left: 2px solid var(--primary, #0066FF);
+  font-weight: 600;
+  color: var(--primary, #0066FF);
+}
+
+/* Nested items indentation with continuous line */
+[class*="TableOfContents"] ul ul a,
+[class*="toc"] ul ul a {
+  margin-left: 8px;
+}
+
+[class*="TableOfContents"] ul ul ul a,
+[class*="toc"] ul ul ul a {
+  margin-left: 16px;
+}

@@ -1,0 +1,269 @@
+---
+title: "Knowledge Base"
+description: "Ground your agent with your documents and data"
+---
+
+# Knowledge Base: Make Your Agent an Expert
+
+Knowledge Base lets you give your agent access to your documents, FAQs, and data. Instead of relying only on general AI knowledge, your agent can answer questions using **your specific information**.
+
+<Frame>
+  <img src="/images/diagrams/knowledge-base-flow.png" alt="Knowledge Base Flow" />
+</Frame>
+
+---
+
+## How It Works
+
+When your agent receives a question, it:
+
+```mermaid
+graph LR
+    A[Customer Question] --> B[Search KB]
+    B --> C[Find Relevant Docs]
+    C --> D[Include in Context]
+    D --> E[Generate Answer]
+    E --> F[Speak Response]
+```
+
+<Steps>
+  <Step title="Customer Asks Question">
+    "What's your return policy?"
+  </Step>
+  <Step title="Semantic Search">
+    Atoms searches your Knowledge Base for relevant content using AI-powered semantic search.
+  </Step>
+  <Step title="Context Injection">
+    The most relevant snippets are included in the LLM's context window.
+  </Step>
+  <Step title="Grounded Response">
+    The agent answers using your exact policies, not generic information.
+  </Step>
+</Steps>
+
+<Info>
+**This is called RAG (Retrieval-Augmented Generation).** It combines the power of LLMs with your specific data to give accurate, up-to-date answers.
+</Info>
+
+---
+
+## What You Can Upload
+
+<CardGroup cols={3}>
+  <Card title="Documents" icon="file-lines">
+    PDF, DOCX, TXT, Markdown
+  </Card>
+  <Card title="Spreadsheets" icon="table">
+    CSV, Excel files
+  </Card>
+  <Card title="Webpages" icon="globe">
+    Crawl and sync websites
+  </Card>
+</CardGroup>
+
+### Supported Formats
+
+| Format | Max Size | Notes |
+|--------|----------|-------|
+| PDF | 50MB | Text extracted automatically |
+| DOCX | 50MB | Formatting preserved |
+| TXT | 10MB | Plain text |
+| Markdown | 10MB | Headers preserved |
+| CSV | 50MB | Converted to searchable text |
+| URL | N/A | Crawled and synced |
+
+---
+
+## Example Use Cases
+
+<AccordionGroup>
+  <Accordion title="Product FAQs" icon="circle-question">
+    **Upload:** Your FAQ document or help center content
+    
+    **Agent can answer:**
+    - "What's your shipping time?"
+    - "Do you offer gift wrapping?"
+    - "What payment methods do you accept?"
+    
+    **Result:** Consistent, accurate answers from your official documentation
+  </Accordion>
+  
+  <Accordion title="Company Policies" icon="file-contract">
+    **Upload:** HR policies, return policies, terms of service
+    
+    **Agent can answer:**
+    - "What's your refund policy?"
+    - "How do I return a defective item?"
+    - "What warranty do you offer?"
+    
+    **Result:** Legally accurate responses from official documents
+  </Accordion>
+  
+  <Accordion title="Product Catalog" icon="box">
+    **Upload:** Product database as CSV
+    
+    **Agent can answer:**
+    - "What sizes does the Blue Widget come in?"
+    - "What's the price difference between Basic and Pro?"
+    - "Is the Red Widget in stock?"
+    
+    **Result:** Real-time product information
+  </Accordion>
+  
+  <Accordion title="Technical Documentation" icon="book">
+    **Upload:** User manuals, troubleshooting guides
+    
+    **Agent can answer:**
+    - "How do I reset my device?"
+    - "What does error code E401 mean?"
+    - "How do I update the firmware?"
+    
+    **Result:** Step-by-step technical support
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Quick Start
+
+### 1. Create a Knowledge Base
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Go to **Knowledge Bases** in the sidebar
+    2. Click **+ Create Knowledge Base**
+    3. Name it (e.g., "Product FAQs")
+    4. Click **Create**
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    kb = client.knowledge_bases.create(
+        name="Product FAQs",
+        description="FAQ documents for customer support"
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### 2. Upload Documents
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Open your Knowledge Base
+    2. Drag and drop files, or click **Upload**
+    3. Wait for processing (30-60 seconds)
+    4. ✅ Done when you see green checkmarks
+    
+    <Frame>
+      <img src="/images/screenshots/kb-upload.png" alt="Upload Documents" />
+    </Frame>
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    # Upload a file
+    client.knowledge_bases.upload(
+        kb_id=kb.id,
+        file=open("faq.pdf", "rb")
+    )
+    
+    # Or add text directly
+    client.knowledge_bases.add_text(
+        kb_id=kb.id,
+        title="Return Policy",
+        content="Items can be returned within 30 days..."
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### 3. Connect to Your Agent
+
+<Tabs>
+  <Tab title="Dashboard">
+    1. Open your agent
+    2. Click **Knowledge Base** in the left panel
+    3. Select your Knowledge Base
+    4. Save changes
+  </Tab>
+  
+  <Tab title="API">
+    ```python
+    client.agents.update(
+        agent_id=agent.id,
+        knowledge_base_id=kb.id
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### 4. Test It!
+
+Call your agent and ask a question from your documents. The agent should answer using your specific information.
+
+---
+
+## Best Practices
+
+<Tip>
+**Quality in = Quality out.** The better your documents are organized and written, the better your agent's answers will be.
+</Tip>
+
+### Do's ✅
+
+- **Use clear headings** — Helps the search find relevant sections
+- **Keep content up to date** — Stale info = wrong answers
+- **Be specific** — "Returns within 30 days" vs "We accept returns"
+- **Test with real questions** — See what customers actually ask
+
+### Don'ts ❌
+
+- **Don't upload everything** — Focus on what customers ask about
+- **Don't use scanned PDFs** — Text must be extractable
+- **Don't include conflicting info** — Confuses the agent
+- **Don't skip testing** — Always verify answers
+
+---
+
+## How Retrieval Works
+
+When your agent searches the Knowledge Base, it uses **semantic search** — meaning it finds content by meaning, not just keywords.
+
+**Example:**
+- Customer asks: *"Can I get my money back?"*
+- Searches for meaning of *"refund"*, *"return"*, *"money back"*
+- Finds your return policy even if it doesn't use those exact words
+
+### Retrieval Settings
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| **Top K** | Number of chunks to retrieve | 5 |
+| **Similarity Threshold** | Minimum relevance score | 0.7 |
+| **Chunk Size** | Size of text snippets | 500 tokens |
+
+---
+
+## Pricing
+
+Knowledge Base is included in all plans. Storage limits:
+
+| Plan | Storage | Documents |
+|------|---------|-----------|
+| Free | 100MB | Up to 50 |
+| Pro | 1GB | Unlimited |
+| Enterprise | Custom | Unlimited |
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Detailed Setup Guide" icon="book" href="/platform/features/knowledge-base/creating">
+    Step-by-step KB configuration
+  </Card>
+  <Card title="Advanced Settings" icon="sliders" href="/dev/build/knowledge-base/advanced">
+    Embeddings, chunking, and optimization
+  </Card>
+</CardGroup>

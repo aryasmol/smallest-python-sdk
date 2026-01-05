@@ -1,0 +1,156 @@
+---
+title: "Account & Team Management"
+description: "Manage your workspace, team members, and settings"
+---
+
+# Account & Team Management
+
+Manage your Atoms workspace, invite team members, and configure organization-wide settings.
+
+---
+
+## Your Workspace
+
+Your workspace is the central hub for all your Atoms resources:
+
+- **Agents** — All voice agents you've created
+- **Phone Numbers** — Your provisioned numbers
+- **Knowledge Bases** — Your uploaded documents
+- **Campaigns** — Outbound calling campaigns
+- **Team Members** — People with access
+
+<Frame>
+  <img src="/images/screenshots/workspace-overview.png" alt="Workspace Overview" />
+</Frame>
+
+---
+
+## Team Members & Roles
+
+### Invite Team Members
+
+<Steps>
+  <Step title="Go to Settings">
+    Click your profile → **Settings** → **Team**
+  </Step>
+  <Step title="Invite">
+    Click **Invite Member** and enter their email
+  </Step>
+  <Step title="Assign Role">
+    Choose their role (Admin, Editor, or Viewer)
+  </Step>
+</Steps>
+
+### Roles & Permissions
+
+| Permission | Admin | Editor | Viewer |
+|------------|-------|--------|--------|
+| Create/edit agents | ✅ | ✅ | ❌ |
+| Delete agents | ✅ | ❌ | ❌ |
+| Buy phone numbers | ✅ | ❌ | ❌ |
+| Run campaigns | ✅ | ✅ | ❌ |
+| View analytics | ✅ | ✅ | ✅ |
+| Manage team | ✅ | ❌ | ❌ |
+| Billing access | ✅ | ❌ | ❌ |
+| API key access | ✅ | ❌ | ❌ |
+
+<Info>
+**Enterprise:** Custom roles with granular permissions are available on Enterprise plans. [Learn more](/enterprise/features/overview)
+</Info>
+
+---
+
+## Workspace Settings
+
+### General Settings
+
+| Setting | Description |
+|---------|-------------|
+| **Workspace Name** | Display name for your organization |
+| **Timezone** | Default timezone for analytics and schedules |
+| **Default Language** | Default language for new agents |
+| **Logo** | Custom logo for branded experiences |
+
+### Notification Settings
+
+Configure how you're notified about important events:
+
+- **Email Alerts** — Campaign completions, billing updates
+- **Slack** — Real-time notifications to channels
+- **Webhooks** — Custom integrations
+
+---
+
+## Multiple Workspaces
+
+For agencies or multi-team organizations, you can create separate workspaces:
+
+<CardGroup cols={2}>
+  <Card title="Separate Billing" icon="credit-card">
+    Each workspace has its own billing
+  </Card>
+  <Card title="Separate Teams" icon="users">
+    Independent team access per workspace
+  </Card>
+  <Card title="Environment Separation" icon="layer-group">
+    Dev/staging/production isolation
+  </Card>
+  <Card title="Client Isolation" icon="building">
+    Keep client data separate
+  </Card>
+</CardGroup>
+
+### Create New Workspace
+
+1. Click your workspace name in the header
+2. Click **Create New Workspace**
+3. Enter name and configure settings
+4. Invite team members
+
+---
+
+## Account Settings
+
+### Profile Settings
+
+- **Name** — Your display name
+- **Email** — Login email (SSO users: managed by IdP)
+- **Password** — Change password (or use SSO)
+- **Two-Factor Auth** — Enable 2FA for security
+
+### Session Management
+
+View and revoke active sessions:
+
+| Session | Location | Last Active | Actions |
+|---------|----------|-------------|---------|
+| Chrome (macOS) | San Francisco, US | Now | Current |
+| Firefox (Windows) | New York, US | 2h ago | [Revoke] |
+| Mobile App (iOS) | Los Angeles, US | 1d ago | [Revoke] |
+
+---
+
+## Account Deletion
+
+<Warning>
+**Permanent action:** Deleting your account removes all data permanently. This cannot be undone.
+</Warning>
+
+To delete your account:
+1. Export any data you need
+2. Cancel active subscriptions
+3. Go to **Settings → Account → Delete Account**
+4. Confirm by typing your email
+
+---
+
+## Learn More
+
+<CardGroup cols={2}>
+  <Card title="Billing & Pricing" icon="credit-card" href="/intro/admin/billing">
+    Manage subscriptions and payments
+  </Card>
+  <Card title="API Keys" icon="key" href="/intro/admin/api-keys">
+    Manage API access
+  </Card>
+</CardGroup>

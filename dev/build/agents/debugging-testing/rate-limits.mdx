@@ -1,0 +1,209 @@
+---
+title: "Rate Limits & Usage"
+description: "Understand API limits and track your usage."
+---
+
+When building voice agents, you interact with multiple APIs: LLM providers, the Smallest platform, and possibly external services. Each has its own rate limits. Understanding these helps you build reliable, production-ready agents.
+
+## LLM Provider Limits
+
+Each LLM provider has different limits:
+
+| Provider | Requests/min | Tokens/min | Notes |
+|----------|-------------|------------|-------|
+| OpenAI (GPT-4o) | Varies by tier | 30K-150K TPM | [Check your limits](https://platform.openai.com/account/limits) |
+| OpenAI (GPT-4o-mini) | Varies by tier | Higher than GPT-4o | Better for high-volume |
+| Groq | 30 RPM (free) | 6K TPM (free) | [Upgrade for more](https://console.groq.com) |
+| Together.ai | 60 RPM | Varies | Model-dependent |
+
+<Note>
+  TPM = Tokens Per Minute, RPM = Requests Per Minute
+</Note>
+
+## Handling Rate Limit Errors
+
+When you hit a rate limit, the provider returns a 429 error. Handle it gracefully:
+
+```python
+import asyncio
+from openai import RateLimitError
+
+class ResilientAgent(OutputAgentNode):
+    async def generate_response(self):
+        max_retries = 3
+        
+        for attempt in range(max_retries):
+            try:
+                response = await self.llm.chat(
+                    messages=self.context.messages,
+                    stream=True
+                )
+                
+                async for chunk in response:
+                    if chunk.content:
+                        yield chunk.content
+                return
+                
+            except RateLimitError as e:
+                if attempt < max_retries - 1:
+                    wait_time = 2 ** attempt  # Exponential backoff
+                    logger.warning(f"Rate limited, waiting {wait_time}s")
+                    await asyncio.sleep(wait_time)
+                else:
+                    yield "I'm experiencing high demand. Please try again shortly."
+                    return
+```
+
+## Fallback on Rate Limit
+
+Switch to a backup provider when your primary hits limits:
+
+```python
+class FallbackAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="fallback-agent")
+        
+        # Primary: fast but strict limits
+        self.primary = OpenAIClient(
+            model="llama-3.1-70b-versatile",
+            base_url="https://api.groq.com/openai/v1",
+            api_key=os.getenv("GROQ_API_KEY")
+        )
+        
+        # Fallback: higher limits
+        self.fallback = OpenAIClient(model="gpt-4o-mini")
+
+    async def generate_response(self):
+        try:
+            response = await self.primary.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            async for chunk in response:
+                if chunk.content:
+                    yield chunk.content
+                    
+        except RateLimitError:
+            logger.info("Primary rate limited, using fallback")
+            response = await self.fallback.chat(
+                messages=self.context.messages,
+                stream=True
+            )
+            async for chunk in response:
+                if chunk.content:
+                    yield chunk.content
+```
+
+## Platform Limits
+
+The Smallest platform has its own limits based on your plan:
+
+| Resource | Free | Pro | Enterprise |
+|----------|------|-----|------------|
+| Concurrent calls | 5 | 50 | Custom |
+| Minutes/month | 100 | 10,000 | Custom |
+| API requests/sec | 10 | 100 | Custom |
+
+<Info>
+  Contact sales for enterprise limits: sales@smallest.ai
+</Info>
+
+## Tracking Usage
+
+### LLM Token Usage
+
+Track tokens to monitor costs:
+
+```python
+class TrackedAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="tracked-agent")
+        self.total_tokens = 0
+
+    async def generate_response(self):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+            
+            # Track usage if available
+            if hasattr(chunk, 'usage') and chunk.usage:
+                self.total_tokens += chunk.usage.total_tokens
+                logger.info(f"Total tokens this session: {self.total_tokens}")
+```
+
+### Session Duration
+
+Track call duration for billing:
+
+```python
+import time
+
+class TimedAgent(OutputAgentNode):
+    async def start(self, init_event, task_manager):
+        await super().start(init_event, task_manager)
+        self.session_start = time.time()
+
+    async def stop(self):
+        duration = time.time() - self.session_start
+        logger.info(f"Session duration: {duration:.1f}s")
+        
+        # Log to your analytics
+        await self.analytics.track("session_duration", duration)
+        
+        await super().stop()
+```
+
+## Cost Estimation
+
+Estimate costs before production:
+
+| Model | Cost per 1M tokens | Typical turn (150 tokens) |
+|-------|-------------------|---------------------------|
+| GPT-4o | $2.50 input, $10 output | ~$0.0015/turn |
+| GPT-4o-mini | $0.15 input, $0.60 output | ~$0.0001/turn |
+| Llama-3.1-70B (Groq) | $0.59 input, $0.79 output | ~$0.0001/turn |
+
+<Tip>
+  For high-volume production, GPT-4o-mini or Groq's Llama models offer the best cost/quality balance.
+</Tip>
+
+## Monitoring in Production
+
+Set up alerts for approaching limits:
+
+```python
+from prometheus_client import Counter, Gauge
+
+# Metrics
+api_calls = Counter("agent_api_calls_total", "Total API calls", ["provider"])
+rate_limit_hits = Counter("agent_rate_limits_total", "Rate limit errors", ["provider"])
+tokens_used = Counter("agent_tokens_total", "Tokens used", ["model"])
+
+class MonitoredAgent(OutputAgentNode):
+    async def generate_response(self):
+        api_calls.labels(provider="openai").inc()
+        
+        try:
+            response = await self.llm.chat(...)
+            # ... handle response ...
+            
+        except RateLimitError:
+            rate_limit_hits.labels(provider="openai").inc()
+            raise
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Optimization" icon="gauge-high" href="/dev/build/agents/agent-patterns/optimization">
+    Reduce latency and token usage.
+  </Card>
+  <Card title="BYOM" icon="plug" href="/dev/build/agents/agent-configuration/byom">
+    Use multiple providers for fallback.
+  </Card>
+</CardGroup>
