@@ -69,13 +69,12 @@
           "pages": [
             "dev/build/agents/overview",
             {
-              "group": "Configuration",
+              "group": "LLM",
               "pages": [
                 "dev/build/agents/agent-configuration/overview",
                 "dev/build/agents/agent-configuration/prompts",
                 "dev/build/agents/agent-configuration/llm-settings",
-                "dev/build/agents/agent-configuration/byom",
-                "dev/build/agents/agent-configuration/voice-settings"
+                "dev/build/agents/agent-configuration/byom"
               ]
             },
             {
