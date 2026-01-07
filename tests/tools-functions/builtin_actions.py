@@ -3,11 +3,17 @@ Test: Built-in Actions (End Call, Transfer)
 Documentation: dev/build/agents/tools-functions/built-in-tools.mdx
 
 Demonstrates using SDK events for end_call and transfer.
-Run with: python tests/patterns/builtin_actions.py
+Run with: python tests/tools-functions/builtin_actions.py
 Then: smallestai agent chat
 """
 
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env from project root
+root = Path(__file__).resolve().parents[2]
+load_dotenv(root / ".env")
 from typing import List
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient

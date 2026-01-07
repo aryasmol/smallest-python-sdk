@@ -3,11 +3,17 @@ Test: Interruption Handling
 Documentation: dev/build/agents/agent-patterns/interruption-handling.mdx
 
 Demonstrates interruption handling with is_interruptible and custom _handle_interrupt.
-Run with: python tests/patterns/interruption_handling.py
+Run with: python tests/agent-patterns/interruption_handling.py
 Then: smallestai agent chat
 """
 
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env from project root
+root = Path(__file__).resolve().parents[2]
+load_dotenv(root / ".env")
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 from smallestai.atoms.agent.server import AtomsApp

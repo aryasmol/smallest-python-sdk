@@ -3,11 +3,17 @@ Test: Multi-Agent Orchestration (Router Pattern)
 Documentation: dev/build/agents/agent-patterns/multi-agent-orchestration.mdx
 
 Demonstrates routing between specialist agents.
-Run with: python tests/patterns/multi_agent.py
+Run with: python tests/agent-patterns/multi_agent.py
 Then: smallestai agent chat
 """
 
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env from project root
+root = Path(__file__).resolve().parents[2]
+load_dotenv(root / ".env")
 from typing import List
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
