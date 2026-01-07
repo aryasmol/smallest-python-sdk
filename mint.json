@@ -173,10 +173,9 @@
         {
           "group": "Analytics",
           "pages": [
+            "dev/build/analytics/overview",
             "dev/build/analytics/call-metrics",
-            "dev/build/analytics/agent-performance",
-            "dev/build/analytics/custom-reports",
-            "dev/build/analytics/monitoring-debugging"
+            "dev/build/analytics/agent-performance"
           ]
         }
       ]

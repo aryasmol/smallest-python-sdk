@@ -1,6 +1,139 @@
 ---
 title: "Call Metrics"
-description: "Track call performance"
+sidebarTitle: "Call Metrics"
+description: "Track call duration, status, and transcripts."
 ---
 
-# Call Metrics
+Retrieve detailed metrics for individual calls using conversation logs.
+
+## Getting Call Logs
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# Get logs for a specific conversation
+logs = client.get_conversation_logs(id="conversation-123")
+
+data = logs.data
+print(f"Call ID: {data.call_id}")
+print(f"Duration: {data.duration} seconds")
+print(f"Status: {data.status}")
+```
+
+## Call Duration
+
+Track how long calls last:
+
+```python
+duration_seconds = logs.data.duration
+duration_minutes = duration_seconds / 60
+
+print(f"Call lasted {duration_minutes:.1f} minutes")
+```
+
+## Call Status
+
+Check call outcomes:
+
+```python
+status = logs.data.status
+
+if status == "completed":
+    print("Call completed successfully")
+elif status == "failed":
+    print("Call failed to connect")
+elif status == "no_answer":
+    print("No answer")
+```
+
+## Call Types
+
+Identify call direction:
+
+```python
+call_type = logs.data.type
+
+# Possible values:
+# - 'telephony_inbound'  - Incoming call
+# - 'telephony_outbound' - Outgoing call  
+# - 'chat'               - Text-based chat
+```
+
+## Phone Numbers
+
+Track caller and callee:
+
+```python
+caller = logs.data.var_from   # Who initiated
+callee = logs.data.to         # Who received
+
+print(f"From: {caller}")
+print(f"To: {callee}")
+```
+
+## Transcripts
+
+Get the full conversation:
+
+```python
+transcript = logs.data.transcript
+
+for line in transcript:
+    print(line)
+```
+
+## Recording URL
+
+Access the call recording:
+
+```python
+recording_url = logs.data.recording_url
+
+if recording_url:
+    print(f"Recording available at: {recording_url}")
+```
+
+## Batch Analysis
+
+Analyze multiple calls:
+
+```python
+def analyze_calls(call_ids):
+    total_duration = 0
+    completed = 0
+    
+    for call_id in call_ids:
+        logs = client.get_conversation_logs(id=call_id)
+        total_duration += logs.data.duration or 0
+        if logs.data.status == "completed":
+            completed += 1
+    
+    avg_duration = total_duration / len(call_ids)
+    completion_rate = completed / len(call_ids) * 100
+    
+    print(f"Average duration: {avg_duration:.1f}s")
+    print(f"Completion rate: {completion_rate:.1f}%")
+```
+
+## Exporting Data
+
+Export logs for external analysis:
+
+```python
+import json
+import csv
+
+# Export to JSON
+logs = client.get_conversation_logs(id="conversation-123")
+with open("call_log.json", "w") as f:
+    json.dump(logs.data.to_dict(), f, indent=2)
+
+# Export transcript to CSV
+with open("transcript.csv", "w") as f:
+    writer = csv.writer(f)
+    writer.writerow(["line"])
+    for line in logs.data.transcript:
+        writer.writerow([line])
+```
