@@ -4,7 +4,7 @@ sidebarTitle: "Creating"
 description: "Create and manage knowledge bases for your agents."
 ---
 
-A Knowledge Base is a container for your content. You can create multiple knowledge bases for different purposes (e.g., one for product info, one for support docs), or use a single KB for everything.
+A Knowledge Base is a container for your content. You can create multiple knowledge bases for different purposes (one for product info, one for support docs), or use a single KB for everything.
 
 ## Creating a Knowledge Base
 
@@ -67,7 +67,7 @@ client.delete_knowledge_base(id="kb-123")
 
 ## Agent's Global Knowledge Base
 
-Every agent has a `global_knowledge_base_id` that's automatically created. This is the default KB the agent uses for retrieval.
+Every agent has a `global_knowledge_base_id` that is automatically created. This is the default KB the agent uses for retrieval.
 
 ```python
 # Get agent's default KB
@@ -85,7 +85,7 @@ client.upload_text_to_knowledge_base(
     id=agent.global_knowledge_base_id,
     knowledgebase_id_items_upload_text_post_request={
         "title": "Business Hours",
-        "content": "We're open Monday-Friday 9am-6pm EST."
+        "content": "We are open Monday-Friday 9am-6pm EST."
     }
 )
 ```
@@ -99,7 +99,7 @@ client.upload_text_to_knowledge_base(
 - Different agents need different knowledge
 - You want to version content (v1 KB, v2 KB)
 - Content has different access controls
-- You're testing new content before production
+- You are testing new content before production
 
 **Use a single KB when:**
 - One agent handles everything
@@ -113,7 +113,7 @@ client.upload_text_to_knowledge_base(
 
 <CardGroup cols={2}>
   <Card title="Use descriptive names" icon="tag">
-    Name KBs clearly: "Product Support", "Sales FAQ", "Legal Policies"
+    Name KBs clearly: Product Support, Sales FAQ, Legal Policies
   </Card>
   <Card title="Add descriptions" icon="align-left">
     Descriptions help you remember what each KB contains months later.
