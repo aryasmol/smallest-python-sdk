@@ -1,0 +1,175 @@
+---
+title: "Campaigns"
+sidebarTitle: "Campaigns"
+description: "Run automated calling campaigns at scale."
+---
+
+Campaigns let you dial a list of contacts automatically. Create a campaign, link it to an audience (contact list), and start dialing.
+
+## Campaign Lifecycle
+
+```
+Create → Start → Running → Pause/Complete
+                    ↓
+               Contacts dialed
+```
+
+## Creating a Campaign
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# Create a new campaign
+campaign = client.create_campaign(
+    campaign_post_request={
+        "name": "January Lead Follow-up",
+        "description": "Follow up with leads from January webinar",
+        "agentId": "sales-agent-123",
+        "audienceId": "webinar-leads-jan"
+    }
+)
+
+campaign_id = campaign.data.id
+print(f"Created campaign: {campaign_id}")
+```
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `name` | string | Yes | Campaign name (for your reference) |
+| `description` | string | No | Description of the campaign |
+| `agentId` | string | Yes | ID of the agent to make calls |
+| `audienceId` | string | Yes | ID of the audience (contact list) |
+
+## Starting a Campaign
+
+Once created, start the campaign to begin dialing:
+
+```python
+# Start dialing
+client.start_campaign(id=campaign_id)
+print("Campaign started - calls are being made")
+```
+
+## Pausing a Campaign
+
+Pause a running campaign to stop new calls (in-progress calls will complete):
+
+```python
+# Pause the campaign
+client.pause_campaign(id=campaign_id)
+print("Campaign paused - no new calls will be made")
+```
+
+## Managing Campaigns
+
+### List All Campaigns
+
+```python
+# Get all campaigns
+campaigns = client.get_campaigns(
+    campaign_get_request={}
+)
+
+for c in campaigns.data:
+    print(f"{c.name} - Status: {c.status}")
+```
+
+### Get Campaign Details
+
+```python
+# Get a specific campaign
+campaign = client.get_campaign_by_id(id="campaign-123")
+
+print(f"Name: {campaign.data.name}")
+print(f"Status: {campaign.data.status}")
+print(f"Agent: {campaign.data.agent_id}")
+```
+
+### Delete a Campaign
+
+```python
+# Delete a campaign
+client.delete_campaign(id="campaign-123")
+```
+
+<Warning>
+Deleting a campaign stops all pending calls and removes the campaign permanently.
+</Warning>
+
+## Campaign States
+
+| State | Description |
+|-------|-------------|
+| `created` | Campaign created but not started |
+| `running` | Campaign is actively making calls |
+| `paused` | Campaign is paused (can be resumed) |
+| `completed` | All contacts have been called |
+
+## Workflow Example
+
+Here is a complete workflow for running a campaign:
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# 1. Create the campaign
+campaign = client.create_campaign(
+    campaign_post_request={
+        "name": "Q1 Outreach",
+        "description": "Quarterly check-in calls",
+        "agentId": "support-agent",
+        "audienceId": "active-customers"
+    }
+)
+campaign_id = campaign.data.id
+
+# 2. Start the campaign
+client.start_campaign(id=campaign_id)
+print("Campaign running...")
+
+# 3. Check status periodically
+import time
+while True:
+    status = client.get_campaign_by_id(id=campaign_id)
+    print(f"Status: {status.data.status}")
+    
+    if status.data.status == "completed":
+        print("Campaign finished!")
+        break
+    
+    time.sleep(60)  # Check every minute
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Test with small audience" icon="flask">
+    Start with 5-10 contacts to verify your agent works correctly.
+  </Card>
+  <Card title="Schedule appropriately" icon="clock">
+    Respect calling hours (typically 9am-8pm local time).
+  </Card>
+  <Card title="Monitor progress" icon="chart-line">
+    Check campaign status and call logs regularly.
+  </Card>
+  <Card title="Pause if issues" icon="pause">
+    If something goes wrong, pause immediately.
+  </Card>
+</CardGroup>
+
+## API Reference
+
+| Method | Description |
+|--------|-------------|
+| `create_campaign()` | Create a new campaign |
+| `get_campaigns()` | List all campaigns |
+| `get_campaign_by_id()` | Get campaign details |
+| `start_campaign()` | Start/resume a campaign |
+| `pause_campaign()` | Pause a running campaign |
+| `delete_campaign()` | Delete a campaign |

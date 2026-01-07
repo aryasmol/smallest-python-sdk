@@ -1,0 +1,95 @@
+---
+title: "Call Logs"
+sidebarTitle: "Call Logs"
+description: "Retrieve conversation logs and call history."
+---
+
+After calls complete, retrieve logs to analyze conversations, debug issues, or track metrics.
+
+## Getting Conversation Logs
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# Get logs for a specific conversation
+logs = client.get_conversation_logs(id="conversation-123")
+
+print(f"Duration: {logs.data.duration}")
+print(f"Status: {logs.data.status}")
+```
+
+## Log Data
+
+Conversation logs include:
+
+| Field | Description |
+|-------|-------------|
+| `id` | Unique conversation ID |
+| `agent_id` | Agent that handled the call |
+| `phone_number` | Phone number called |
+| `duration` | Call duration in seconds |
+| `status` | Final call status |
+| `started_at` | When the call started |
+| `ended_at` | When the call ended |
+| `messages` | Transcript of the conversation |
+
+## Analyzing Call Transcripts
+
+```python
+# Get conversation with transcript
+logs = client.get_conversation_logs(id="conversation-123")
+
+# Print the conversation
+for message in logs.data.messages:
+    role = message.role
+    content = message.content
+    print(f"{role}: {content}")
+```
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Quality assurance">
+    Review call transcripts to ensure agents are following scripts and handling objections correctly.
+  </Accordion>
+  
+  <Accordion title="Training data">
+    Use successful call transcripts to improve your agent prompts and fine-tune behavior.
+  </Accordion>
+  
+  <Accordion title="Compliance">
+    Store call logs for regulatory compliance and audit trails.
+  </Accordion>
+  
+  <Accordion title="Analytics">
+    Track call durations, outcomes, and identify patterns across conversations.
+  </Accordion>
+</AccordionGroup>
+
+## Exporting Logs
+
+Export logs for analysis in external tools:
+
+```python
+import json
+
+# Get logs
+logs = client.get_conversation_logs(id="conversation-123")
+
+# Export to JSON
+with open("call_log.json", "w") as f:
+    json.dump(logs.data.to_dict(), f, indent=2)
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Store call IDs" icon="database">
+    Save call IDs when making calls so you can retrieve logs later.
+  </Card>
+  <Card title="Regular exports" icon="download">
+    Export logs regularly for backup and analysis.
+  </Card>
+</CardGroup>

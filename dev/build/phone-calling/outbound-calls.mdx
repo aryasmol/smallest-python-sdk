@@ -1,0 +1,122 @@
+---
+title: "Outbound Calls"
+sidebarTitle: "Single Calls"
+description: "Make individual outbound calls with the SDK."
+---
+
+Use `start_outbound_call()` to make a single phone call. The call connects to your agent and starts a conversation.
+
+## Making a Call
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# Start an outbound call
+response = client.start_outbound_call(
+    conversation_outbound_post_request={
+        "agentId": "agent-123",
+        "phoneNumber": "+14155551234"
+    }
+)
+
+print(f"Call ID: {response.data.call_id}")
+```
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `agentId` | string | Yes | ID of the agent to handle the call |
+| `phoneNumber` | string | Yes | Phone number to call (E.164 format) |
+
+### Phone Number Format
+
+Use E.164 format for phone numbers:
+
+| Country | Format | Example |
+|---------|--------|---------|
+| US/Canada | +1XXXXXXXXXX | +14155551234 |
+| UK | +44XXXXXXXXXX | +442071234567 |
+| India | +91XXXXXXXXXX | +919876543210 |
+
+## Integration Examples
+
+### Trigger from User Input
+
+```python
+# In your web app's callback endpoint
+@app.post("/request-callback")
+async def request_callback(phone: str, user_id: str):
+    # Get the right agent for this user
+    agent_id = get_agent_for_user(user_id)
+    
+    # Start the call
+    response = client.start_outbound_call(
+        conversation_outbound_post_request={
+            "agentId": agent_id,
+            "phoneNumber": phone
+        }
+    )
+    
+    return {"status": "calling", "call_id": response.data.call_id}
+```
+
+### Scheduled Callback
+
+```python
+import schedule
+import time
+
+def morning_check_in():
+    # Call priority customers every morning
+    for customer in get_priority_customers():
+        client.start_outbound_call(
+            conversation_outbound_post_request={
+                "agentId": "support-agent",
+                "phoneNumber": customer.phone
+            }
+        )
+        time.sleep(5)  # Space out calls
+
+schedule.every().day.at("09:00").do(morning_check_in)
+```
+
+## Error Handling
+
+```python
+from smallestai.atoms.exceptions import ApiException
+
+try:
+    response = client.start_outbound_call(
+        conversation_outbound_post_request={
+            "agentId": "agent-123",
+            "phoneNumber": "+14155551234"
+        }
+    )
+except ApiException as e:
+    if e.status == 400:
+        print("Invalid phone number format")
+    elif e.status == 404:
+        print("Agent not found")
+    else:
+        print(f"Error: {e}")
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use E.164 format" icon="phone">
+    Always include country code with + prefix.
+  </Card>
+  <Card title="Rate limit" icon="gauge">
+    Space out calls to avoid overwhelming your agent.
+  </Card>
+  <Card title="Handle failures" icon="shield">
+    Wrap calls in try/except and log failures.
+  </Card>
+  <Card title="Validate numbers" icon="check">
+    Validate phone numbers before attempting calls.
+  </Card>
+</CardGroup>

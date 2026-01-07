@@ -162,34 +162,12 @@
           ]
         },
         {
-          "group": "Phone & Calling",
+          "group": "Calling & Campaigns",
           "pages": [
-            {
-              "group": "Phone Numbers",
-              "pages": [
-                "dev/build/phone-calling/phone-numbers/buying-numbers",
-                "dev/build/phone-calling/phone-numbers/inbound-configuration",
-                "dev/build/phone-calling/phone-numbers/outbound-setup"
-              ]
-            },
-            {
-              "group": "Call Features",
-              "pages": [
-                "dev/build/phone-calling/call-features/call-recording",
-                "dev/build/phone-calling/call-features/call-transfer",
-                "dev/build/phone-calling/call-features/ivr-menus"
-              ]
-            },
-            "dev/build/phone-calling/examples-troubleshooting"
-          ]
-        },
-        {
-          "group": "Campaigns",
-          "pages": [
-            "dev/build/campaigns/creating-campaigns",
-            "dev/build/campaigns/managing-audiences",
-            "dev/build/campaigns/campaign-analytics",
-            "dev/build/campaigns/troubleshooting"
+            "dev/build/phone-calling/overview",
+            "dev/build/phone-calling/outbound-calls",
+            "dev/build/phone-calling/campaigns",
+            "dev/build/phone-calling/call-logs"
           ]
         },
         {
