@@ -30,20 +30,6 @@ smallestai agent chat
 
 This starts an interactive session. Type messages to test your agent.
 
-## Verbose Mode
-
-See what is happening under the hood:
-
-```bash
-smallestai agent chat --verbose
-```
-
-Verbose mode shows:
-- Raw events flowing through the system
-- LLM requests and responses
-- Tool calls and results
-- Timing information
-
 ## Testing Specific Scenarios
 
 ### Testing Tool Calls
@@ -192,7 +178,6 @@ load_dotenv(".env.test")
 |---------|---------|
 | `python agent.py` | Start local server |
 | `smallestai agent chat` | Connect interactive session |
-| `smallestai agent chat --verbose` | Connect with debug output |
 | `pytest tests/` | Run unit tests |
 
 ## Debugging Tips
