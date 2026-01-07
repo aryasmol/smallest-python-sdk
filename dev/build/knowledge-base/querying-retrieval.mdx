@@ -1,6 +1,152 @@
 ---
 title: "Querying & Retrieval"
-description: "Search and retrieve from knowledge base"
+sidebarTitle: "How Retrieval Works"
+description: "Understanding how the platform retrieves content."
 ---
 
-# Querying & Retrieval
+Knowledge Base retrieval is handled automatically by the platform. You upload content, and the system finds relevant information when users ask questions. This page explains what happens behind the scenes.
+
+## The Retrieval Pipeline
+
+```
+User Query: "How do I return an item?"
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  1. Query Embedding                         │
+│  Convert query to vector representation     │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  2. Semantic Search                         │
+│  Find KB items with similar vectors         │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  3. Ranking                                 │
+│  Order results by relevance score           │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  4. Context Injection                       │
+│  Add top results to LLM context             │
+└─────────────────────────────────────────────┘
+```
+
+## Semantic vs Keyword Search
+
+The platform uses **semantic search**, not keyword matching:
+
+| Query | Keyword Match | Semantic Match (✓) |
+|-------|---------------|-------------------|
+| "return policy" | Finds "return policy" | Finds "refund process", "send back items" |
+| "cost" | Finds "cost" | Finds "price", "how much", "pricing" |
+| "hours" | Finds "hours" | Finds "when open", "schedule", "availability" |
+
+This means your content doesn't need to use the exact words users will say.
+
+## What Gets Retrieved
+
+When a query comes in, the platform:
+
+1. Searches the agent's `global_knowledge_base_id`
+2. Returns the **most relevant** items (typically top 3-5)
+3. Respects token limits to avoid context overflow
+
+## Improving Retrieval Quality
+
+<AccordionGroup>
+  <Accordion title="Use descriptive titles">
+
+Titles are weighted heavily in search. Make them specific:
+
+```python
+# Good - descriptive title
+{"title": "30-Day Return Policy for Electronics", "content": "..."}
+
+# Bad - vague title
+{"title": "Policy", "content": "..."}
+```
+
+  </Accordion>
+  
+  <Accordion title="Include synonyms">
+
+Add alternative phrasings users might use:
+
+```python
+{
+    "title": "Shipping Times and Delivery Speed",
+    "content": "How long does shipping take? When will my order arrive? "
+               "Standard shipping: 5-7 business days. Express: 2-3 days. "
+               "Overnight: Next business day."
+}
+```
+
+  </Accordion>
+  
+  <Accordion title="Keep items focused">
+
+One topic per item helps retrieval precision:
+
+**Good:** Separate items for "Return Policy", "Exchange Policy", "Refund Timeline"
+
+**Bad:** One item covering all return-related topics
+
+  </Accordion>
+  
+  <Accordion title="Write complete answers">
+
+Include full context so retrieved content is self-contained:
+
+```python
+# Good - complete
+{"title": "Password Reset", "content": "To reset your password: 1. Go to login page 2. Click 'Forgot Password' 3. Enter your email 4. Check inbox for reset link"}
+
+# Bad - incomplete
+{"title": "Password Reset", "content": "Use the forgot password link"}
+```
+
+  </Accordion>
+</AccordionGroup>
+
+## When Retrieval Fails
+
+Sometimes the right content isn't retrieved. Common causes:
+
+| Problem | Solution |
+|---------|----------|
+| Content doesn't exist | Add the missing information |
+| Title is too vague | Make titles more specific |
+| Content is buried in large doc | Split into smaller, focused items |
+| User phrasing is unusual | Add synonym variations to content |
+
+## Testing Retrieval
+
+Verify your KB works by asking test questions:
+
+```
+Test: "What are your business hours?"
+Expected: Agent responds with hours from KB
+
+Test: "When are you open?"
+Expected: Same content (semantic match to "business hours")
+
+Test: "Are you open on weekends?"
+Expected: Retrieves hours content, agent interprets weekend info
+```
+
+## Retrieval Limits
+
+| Limit | Value |
+|-------|-------|
+| Items per query | Top 3-5 most relevant |
+| Token limit | Fits within LLM context window |
+| Query length | Typically user message length |
+
+<Note>
+These limits may vary based on your plan and configuration.
+</Note>

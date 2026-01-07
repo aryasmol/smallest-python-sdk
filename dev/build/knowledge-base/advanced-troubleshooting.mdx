@@ -1,6 +1,229 @@
 ---
-title: "Advanced & Troubleshooting"
-description: "Advanced KB features and troubleshooting"
+title: "Best Practices & Troubleshooting"
+sidebarTitle: "Best Practices"
+description: "Optimize your knowledge base for accurate retrieval."
 ---
 
-# Advanced & Troubleshooting
+## Content Best Practices
+
+### Structure Your Content
+
+<CardGroup cols={2}>
+  <Card title="One topic per item" icon="bullseye">
+    Focused items retrieve better than giant documents.
+  </Card>
+  <Card title="Descriptive titles" icon="heading">
+    Titles are weighted heavily in search — make them count.
+  </Card>
+  <Card title="Complete answers" icon="check">
+    Include full context so retrieved content is self-sufficient.
+  </Card>
+  <Card title="Natural language" icon="comment">
+    Write like you're explaining to a customer, not a machine.
+  </Card>
+</CardGroup>
+
+### Example: Good vs Bad Content
+
+<Tabs>
+  <Tab title="Good">
+```python
+# Clear, focused, complete
+items = [
+    {
+        "title": "30-Day Return Policy",
+        "content": "You can return most items within 30 days of purchase. "
+                   "Requirements: original receipt, unused condition, original packaging. "
+                   "Refunds are processed within 5-7 business days to your original payment method."
+    },
+    {
+        "title": "Electronics Return Policy",
+        "content": "Electronics have a 15-day return window due to rapid depreciation. "
+                   "Items must be unopened or in like-new condition with all accessories."
+    },
+    {
+        "title": "Final Sale Items - No Returns",
+        "content": "Items marked 'Final Sale' cannot be returned or exchanged. "
+                   "This includes clearance items and personalized products."
+    }
+]
+```
+  </Tab>
+  <Tab title="Bad">
+```python
+# Vague, mixed, incomplete
+items = [
+    {
+        "title": "Policies",  # Too vague
+        "content": "Returns 30 days. Electronics 15 days. Some items final sale."
+        # Missing details, combines multiple topics
+    }
+]
+```
+  </Tab>
+</Tabs>
+
+## Organizing Large Knowledge Bases
+
+### Categorize Content
+
+For large KBs, organize content logically:
+
+```python
+# Product information
+{"title": "iPhone 15 - Features", "content": "..."}
+{"title": "iPhone 15 - Specifications", "content": "..."}
+{"title": "iPhone 15 - Pricing", "content": "..."}
+
+# Policies
+{"title": "Return Policy - General", "content": "..."}
+{"title": "Return Policy - Electronics", "content": "..."}
+{"title": "Warranty Information", "content": "..."}
+
+# Support
+{"title": "How to Reset Password", "content": "..."}
+{"title": "How to Track Order", "content": "..."}
+{"title": "How to Contact Support", "content": "..."}
+```
+
+### Include Synonyms and Variations
+
+Users phrase things differently:
+
+```python
+{
+    "title": "Business Hours / Store Hours / When We're Open",
+    "content": "Our business hours are Monday through Friday, 9 AM to 6 PM Eastern Time. "
+               "We are closed on weekends and major holidays. "
+               "You can reach us during these times by phone or chat."
+}
+```
+
+## Keeping Content Fresh
+
+<AccordionGroup>
+  <Accordion title="Regular audits">
+
+Review your KB quarterly:
+- Remove outdated information
+- Update prices, hours, policies that changed
+- Add new FAQs based on common questions
+
+  </Accordion>
+  
+  <Accordion title="Automated sync">
+
+For dynamic content, sync from your source of truth:
+
+```python
+import schedule
+
+def sync_kb():
+    # Fetch latest from your CMS/database
+    products = fetch_products_from_cms()
+    
+    for product in products:
+        client.upload_text_to_knowledge_base(
+            id=kb_id,
+            knowledgebase_id_items_upload_text_post_request={
+                "title": f"{product['name']} - Current Price",
+                "content": f"{product['name']} is currently ${product['price']}. "
+                           f"{product['description']}"
+            }
+        )
+
+# Run daily at midnight
+schedule.every().day.at("00:00").do(sync_kb)
+```
+
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Agent gives wrong or outdated information
+
+**Cause:** Outdated content in KB
+
+**Solution:** 
+1. List items: `client.get_knowledge_base_items(id=kb_id)`
+2. Find and delete outdated items
+3. Upload corrected content
+
+### Agent says "I don't know" when info exists
+
+**Cause:** Poor retrieval matching
+
+**Solutions:**
+- Make title more descriptive
+- Add synonyms to content
+- Split large items into focused pieces
+
+### Agent makes up information
+
+**Cause:** KB doesn't have the info, LLM is hallucinating
+
+**Solutions:**
+- Add the missing content
+- Strengthen system prompt: "Only answer using provided knowledge. If unsure, say so."
+
+### Same content retrieved for different questions
+
+**Cause:** Content is too broad or generic
+
+**Solution:** Split into specific, focused items
+
+## Debugging Retrieval
+
+Test what content gets retrieved:
+
+```python
+# 1. Upload test content
+client.upload_text_to_knowledge_base(
+    id=kb_id,
+    knowledgebase_id_items_upload_text_post_request={
+        "title": "DEBUG Test Item",
+        "content": "The secret debug code is TESTCODE123."
+    }
+)
+
+# 2. Ask your agent about it
+# User: "What's the debug code?"
+# Expected: Agent mentions TESTCODE123
+
+# 3. Clean up
+# Delete the test item after verifying
+```
+
+## Common Patterns
+
+### FAQ Pattern
+
+```python
+faqs = [
+    {"title": "How do I reset my password?", "content": "To reset your password..."},
+    {"title": "How do I track my order?", "content": "To track your order..."},
+    {"title": "How do I cancel my subscription?", "content": "To cancel..."},
+]
+```
+
+### Product Catalog Pattern
+
+```python
+products = [
+    {"title": "Product A - Overview", "content": "Description, features..."},
+    {"title": "Product A - Specifications", "content": "Dimensions, weight..."},
+    {"title": "Product A - Pricing", "content": "Starts at $X..."},
+]
+```
+
+### Policy Documentation Pattern
+
+```python
+policies = [
+    {"title": "Shipping Policy - Domestic", "content": "..."},
+    {"title": "Shipping Policy - International", "content": "..."},
+    {"title": "Return Policy - General", "content": "..."},
+    {"title": "Return Policy - Exceptions", "content": "..."},
+]
+```

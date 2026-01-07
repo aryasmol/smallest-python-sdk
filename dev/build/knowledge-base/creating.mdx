@@ -1,6 +1,121 @@
 ---
-title: "Creating Knowledge Base"
-description: "Create and configure knowledge bases"
+title: "Creating Knowledge Bases"
+sidebarTitle: "Creating"
+description: "Create and manage knowledge bases for your agents."
 ---
 
-# Creating Knowledge Base
+A Knowledge Base is a container for your content. You can create multiple knowledge bases for different purposes (e.g., one for product info, one for support docs), or use a single KB for everything.
+
+## Creating a Knowledge Base
+
+```python
+from smallestai.atoms import AtomsClient
+from smallestai.atoms.models import KnowledgebasePostRequest
+
+client = AtomsClient()
+
+# Create a new knowledge base
+response = client.create_knowledge_base(
+    knowledgebase_post_request=KnowledgebasePostRequest(
+        name="Product Support KB",
+        description="FAQs and troubleshooting for our products"
+    )
+)
+
+kb_id = response.data.id
+print(f"Created KB: {kb_id}")
+```
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `name` | string | Yes | Human-readable name for the KB |
+| `description` | string | No | Optional description of what this KB contains |
+
+## Listing Knowledge Bases
+
+```python
+# Get all knowledge bases
+kbs = client.get_knowledge_bases()
+
+for kb in kbs.data:
+    print(f"{kb.name} ({kb.id})")
+```
+
+## Getting a Specific KB
+
+```python
+# Get details for one KB
+kb = client.get_knowledge_base_by_id(id="kb-123")
+
+print(f"Name: {kb.data.name}")
+print(f"Description: {kb.data.description}")
+print(f"Created: {kb.data.created_at}")
+```
+
+## Deleting a Knowledge Base
+
+<Warning>
+Deleting a KB removes all its content permanently. This cannot be undone.
+</Warning>
+
+```python
+# Delete a knowledge base
+client.delete_knowledge_base(id="kb-123")
+```
+
+## Agent's Global Knowledge Base
+
+Every agent has a `global_knowledge_base_id` that's automatically created. This is the default KB the agent uses for retrieval.
+
+```python
+# Get agent's default KB
+agent = client.get_agent_by_id(id="agent-123").data
+default_kb = agent.global_knowledge_base_id
+
+print(f"Agent's KB: {default_kb}")
+```
+
+You can upload content to this KB directly without creating a new one:
+
+```python
+# Upload to agent's default KB
+client.upload_text_to_knowledge_base(
+    id=agent.global_knowledge_base_id,
+    knowledgebase_id_items_upload_text_post_request={
+        "title": "Business Hours",
+        "content": "We're open Monday-Friday 9am-6pm EST."
+    }
+)
+```
+
+## Multiple Knowledge Bases
+
+<AccordionGroup>
+  <Accordion title="When to use multiple KBs">
+
+**Use separate KBs when:**
+- Different agents need different knowledge
+- You want to version content (v1 KB, v2 KB)
+- Content has different access controls
+- You're testing new content before production
+
+**Use a single KB when:**
+- One agent handles everything
+- All content is related
+- Simpler to manage
+
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use descriptive names" icon="tag">
+    Name KBs clearly: "Product Support", "Sales FAQ", "Legal Policies"
+  </Card>
+  <Card title="Add descriptions" icon="align-left">
+    Descriptions help you remember what each KB contains months later.
+  </Card>
+</CardGroup>

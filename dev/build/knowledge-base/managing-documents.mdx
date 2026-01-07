@@ -1,6 +1,199 @@
 ---
 title: "Managing Documents"
-description: "Upload and manage documents"
+sidebarTitle: "Uploading Content"
+description: "Upload text and media content to your knowledge base."
 ---
 
-# Managing Documents
+Once you have a Knowledge Base, you add content to it. The platform indexes this content and makes it available for semantic search during conversations.
+
+## Uploading Text Content
+
+Text is the most common content type. Each item has a **title** and **content**:
+
+```python
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
+
+# Upload a text item
+client.upload_text_to_knowledge_base(
+    id="kb-123",
+    knowledgebase_id_items_upload_text_post_request={
+        "title": "Return Policy",
+        "content": """Items can be returned within 30 days of purchase.
+
+Requirements:
+- Original receipt or order confirmation
+- Item must be unused and in original packaging
+- Refunds processed within 5-7 business days
+
+Exceptions:
+- Final sale items cannot be returned
+- Electronics must be returned within 15 days"""
+    }
+)
+```
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `title` | string | Yes | Short, descriptive title (helps with retrieval) |
+| `content` | string | Yes | The actual content to be indexed |
+
+### Title Best Practices
+
+Titles help the retrieval system find the right content:
+
+| Good Title | Bad Title |
+|------------|-----------|
+| "Return Policy" | "Policy 1" |
+| "iPhone 15 Specifications" | "Product Info" |
+| "How to Reset Password" | "FAQ" |
+| "Shipping Times by Region" | "Shipping" |
+
+## Uploading Media
+
+Upload files like PDFs, audio, or other media:
+
+```python
+# Upload a PDF
+with open("product-manual.pdf", "rb") as f:
+    client.upload_media_to_knowledge_base(
+        id="kb-123",
+        media=("product-manual.pdf", f.read())
+    )
+```
+
+### Supported Formats
+
+| Type | Formats | Notes |
+|------|---------|-------|
+| **Documents** | PDF, DOCX, TXT | Text is extracted and indexed |
+| **Audio** | MP3, WAV | Transcribed and indexed |
+| **Images** | PNG, JPG | OCR for text extraction |
+
+<Note>
+Media files are processed asynchronously. Large files may take a few minutes to index.
+</Note>
+
+## Bulk Upload
+
+Upload multiple items efficiently:
+
+```python
+# Define your content
+items = [
+    {"title": "Business Hours", "content": "Monday-Friday 9am-6pm EST"},
+    {"title": "Contact Phone", "content": "Call us at 1-800-EXAMPLE"},
+    {"title": "Return Policy", "content": "30-day returns with receipt"},
+    {"title": "Shipping", "content": "Free shipping on orders over $50"},
+]
+
+# Upload each item
+for item in items:
+    client.upload_text_to_knowledge_base(
+        id=kb_id,
+        knowledgebase_id_items_upload_text_post_request=item
+    )
+    print(f"Uploaded: {item['title']}")
+```
+
+## Listing Items
+
+See what's in your knowledge base:
+
+```python
+# Get all items in a KB
+items = client.get_knowledge_base_items(id="kb-123")
+
+for item in items.data:
+    print(f"- {item.title} ({item.id})")
+```
+
+## Deleting Items
+
+Remove content that's outdated or incorrect:
+
+```python
+# Delete a specific item
+client.delete_knowledge_base_item(
+    knowledge_base_id="kb-123",
+    knowledge_base_item_id="item-456"
+)
+```
+
+## Updating Content
+
+There's no direct update method. To update content:
+
+1. Delete the old item
+2. Upload the new version
+
+```python
+# Update pattern: delete + re-upload
+client.delete_knowledge_base_item(
+    knowledge_base_id="kb-123",
+    knowledge_base_item_id="old-item-id"
+)
+
+client.upload_text_to_knowledge_base(
+    id="kb-123",
+    knowledgebase_id_items_upload_text_post_request={
+        "title": "Return Policy",  # Same title
+        "content": "Updated: Returns now accepted within 60 days..."
+    }
+)
+```
+
+## Content Structure Tips
+
+<AccordionGroup>
+  <Accordion title="Keep items focused">
+
+Each item should cover **one topic**. Don't combine unrelated information:
+
+**Good:** Separate items for "Return Policy", "Shipping Policy", "Warranty Info"
+
+**Bad:** One giant item with all policies mixed together
+
+  </Accordion>
+  
+  <Accordion title="Include context">
+
+Write content as if explaining to someone with no prior knowledge:
+
+**Good:** "To reset your password, go to Settings > Account > Change Password"
+
+**Bad:** "Click the thing then do the reset"
+
+  </Accordion>
+  
+  <Accordion title="Use natural language">
+
+Write how users would ask questions:
+
+**Good:** "How long does shipping take? Standard shipping is 5-7 business days."
+
+**Bad:** "SHIP_TIME_STANDARD=5-7BD"
+
+  </Accordion>
+</AccordionGroup>
+
+## Chunking Large Documents
+
+For long documents, split them into logical sections before uploading:
+
+```python
+# Example: Split a long FAQ
+faqs = [
+    {"title": "How do I track my order?", "content": "Log into your account..."},
+    {"title": "Can I change my shipping address?", "content": "Yes, before shipping..."},
+    {"title": "What payment methods do you accept?", "content": "We accept Visa, Mastercard..."},
+]
+
+for faq in faqs:
+    client.upload_text_to_knowledge_base(id=kb_id, knowledgebase_id_items_upload_text_post_request=faq)
+```
+
+This gives better retrieval than uploading all FAQs as one giant document.
