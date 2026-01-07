@@ -169,7 +169,7 @@ async def generate_response(self):
         yield "One moment while I look that up."
         
         # Long operation
-        results = await self.tool_registry.execute(tool_calls)
+        results = await self.tool_registry.execute(tool_calls, parallel=True)
         
         # Continue with results
         # ...
