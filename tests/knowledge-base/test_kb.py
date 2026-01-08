@@ -1,16 +1,15 @@
 """
 Test: Knowledge Base Operations
-Documentation: dev/build/knowledge-base/
-
-This test validates Knowledge Base SDK operations:
-- Create knowledge base
-- List knowledge bases
-- Get knowledge base by ID
-- Upload text content
-- Get agent's default KB
-- Delete knowledge base (commented out)
+Validates all KB functions from kb_examples.py work correctly.
 
 Run: python tests/knowledge-base/test_kb.py
+
+This test:
+1. Creates a KB
+2. Uploads text content
+3. Lists items
+4. Verifies content exists
+5. Cleans up (deletes KB)
 """
 
 import os
@@ -31,134 +30,96 @@ if not api_key:
     print("  export SMALLEST_API_KEY=your_api_key")
     sys.exit(1)
 
+from smallestai.atoms import AtomsClient
+from smallestai.atoms.models import KnowledgebasePostRequest
+
 print("=" * 60)
 print("TEST: Knowledge Base Operations")
 print("=" * 60)
 
-# =============================================================================
-# FROM: creating.mdx lines 11-27
-# SECTION: "Creating a Knowledge Base"
-# =============================================================================
-from smallestai.atoms import AtomsClient
-from smallestai.atoms.models import KnowledgebasePostRequest
-
 client = AtomsClient()
+kb_id = None
+test_passed = True
 
-print("\n1. Creating a Knowledge Base...")
 try:
+    # Test 1: Create KB
+    print("\n1. Creating Knowledge Base...")
     response = client.create_knowledge_base(
         knowledgebase_post_request=KnowledgebasePostRequest(
-            name="Test KB from Docs",
-            description="Testing KB creation from documentation"
+            name="Test KB - Auto Delete",
+            description="Created by test_kb.py - will be deleted"
         )
     )
     kb_id = response.data.id
     print(f"   ✓ Created KB: {kb_id}")
-except Exception as e:
-    print(f"   ✗ Failed: {e}")
-    kb_id = None
-# =============================================================================
-# END: creating.mdx Creating a Knowledge Base
-# =============================================================================
 
-
-# =============================================================================
-# FROM: creating.mdx lines 38-44
-# SECTION: "Listing Knowledge Bases"
-# =============================================================================
-print("\n2. Listing Knowledge Bases...")
-try:
+    # Test 2: List KBs (verify it appears)
+    print("\n2. Listing Knowledge Bases...")
     kbs = client.get_knowledge_bases()
-    print(f"   ✓ Found {len(kbs.data)} knowledge bases:")
-    for kb in kbs.data[:5]:  # Show first 5
-        print(f"      - {kb.name} ({kb.id})")
-except Exception as e:
-    print(f"   ✗ Failed: {e}")
-# =============================================================================
-# END: creating.mdx Listing Knowledge Bases
-# =============================================================================
+    found = any(kb.id == kb_id for kb in kbs.data)
+    if found:
+        print(f"   ✓ Found {len(kbs.data)} KBs, including our test KB")
+    else:
+        print("   ✗ Test KB not found in list")
+        test_passed = False
 
+    # Test 3: Upload text content
+    print("\n3. Uploading text content...")
+    client.upload_text_to_knowledge_base(
+        id=kb_id,
+        knowledgebase_id_items_upload_text_post_request={
+            "title": "Test Item",
+            "content": "This is test content. The secret code is BANANA42."
+        }
+    )
+    print("   ✓ Uploaded text content")
 
-# =============================================================================
-# FROM: creating.mdx lines 48-55
-# SECTION: "Getting a Specific KB"
-# =============================================================================
-if kb_id:
-    print(f"\n3. Getting KB by ID: {kb_id}...")
-    try:
-        kb = client.get_knowledge_base_by_id(id=kb_id)
-        print(f"   ✓ Name: {kb.data.name}")
-        print(f"   ✓ Description: {kb.data.description}")
-    except Exception as e:
-        print(f"   ✗ Failed: {e}")
-# =============================================================================
-# END: creating.mdx Getting a Specific KB
-# =============================================================================
+    # Test 4: List items
+    print("\n4. Listing KB items...")
+    items = client.get_knowledge_base_items(id=kb_id)
+    if items.data:
+        print(f"   ✓ Found {len(items.data)} item(s):")
+        for item in items.data:
+            print(f"      - {item.title} ({item.id})")
+    else:
+        print("   ✗ No items found")
+        test_passed = False
 
-
-# =============================================================================
-# FROM: overview.mdx lines 57-64, managing-documents.mdx lines 18-31
-# SECTION: "Upload text content"
-# =============================================================================
-if kb_id:
-    print(f"\n4. Uploading text content to KB...")
-    try:
+    # Test 5: Bulk upload
+    print("\n5. Bulk upload (3 items)...")
+    bulk_items = [
+        {"title": "Business Hours", "content": "Monday-Friday 9am-6pm EST"},
+        {"title": "Contact Phone", "content": "Call us at 1-800-EXAMPLE"},
+        {"title": "Return Policy", "content": "30-day returns with receipt"},
+    ]
+    for item in bulk_items:
         client.upload_text_to_knowledge_base(
             id=kb_id,
-            knowledgebase_id_items_upload_text_post_request={
-                "title": "Return Policy",
-                "content": "Items can be returned within 30 days of purchase. "
-                           "Original receipt required. Refunds processed in 5-7 business days."
-            }
+            knowledgebase_id_items_upload_text_post_request=item
         )
-        print("   ✓ Uploaded text content successfully")
-    except Exception as e:
-        print(f"   ✗ Failed: {e}")
-# =============================================================================
-# END: Upload text content
-# =============================================================================
+    print("   ✓ Uploaded 3 items")
 
+    # Verify total
+    items_after = client.get_knowledge_base_items(id=kb_id)
+    print(f"   ✓ Total items now: {len(items_after.data)}")
 
-# =============================================================================
-# FROM: creating.mdx lines 72-78
-# SECTION: "Agent's Global Knowledge Base"
-# =============================================================================
-print("\n5. Getting agent's default KB...")
-try:
-    # This requires an agent ID - skip if no agents
-    agents_response = client.get_agents()
-    if agents_response.data:
-        agent = agents_response.data[0]
-        print(f"   ✓ Agent: {agent.name} ({agent.id})")
-        if hasattr(agent, 'global_knowledge_base_id') and agent.global_knowledge_base_id:
-            print(f"   ✓ Default KB: {agent.global_knowledge_base_id}")
-        else:
-            print("   ⚠ No global_knowledge_base_id on agent")
-    else:
-        print("   ⚠ No agents found")
 except Exception as e:
-    print(f"   ✗ Failed: {e}")
-# =============================================================================
-# END: creating.mdx Agent's Global Knowledge Base
-# =============================================================================
+    print(f"\n   ✗ ERROR: {e}")
+    test_passed = False
 
-
-# =============================================================================
-# FROM: creating.mdx lines 63-66
-# SECTION: "Deleting a Knowledge Base"
-# =============================================================================
-if kb_id:
-    print(f"\n6. Deleting test KB ({kb_id})...")
-    try:
-        client.delete_knowledge_base(id=kb_id)
-        print("   ✓ Deleted KB successfully")
-    except Exception as e:
-        print(f"   ✗ Failed: {e}")
-# =============================================================================
-# END: creating.mdx Deleting a Knowledge Base
-# =============================================================================
-
+finally:
+    # Cleanup: Delete KB
+    if kb_id:
+        print(f"\n6. Cleaning up (deleting KB {kb_id})...")
+        try:
+            client.delete_knowledge_base(id=kb_id)
+            print("   ✓ Deleted test KB")
+        except Exception as e:
+            print(f"   ✗ Failed to delete: {e}")
 
 print("\n" + "=" * 60)
-print("TEST COMPLETE")
+if test_passed:
+    print("✓ ALL TESTS PASSED")
+else:
+    print("✗ SOME TESTS FAILED")
 print("=" * 60)
