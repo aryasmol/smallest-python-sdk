@@ -7,6 +7,8 @@ The `ToolRegistry` discovers your tools, generates schemas for the LLM, and exec
 
 ## Setup
 
+Call `ToolRegistry().discover(self)` in `__init__` to register all `@function_tool` methods.
+
 ```python
 from smallestai.atoms.agent.tools import ToolRegistry, function_tool
 
@@ -29,7 +31,7 @@ class MyAgent(OutputAgentNode):
 
 ## Calling the LLM with Tools
 
-Pass tool schemas to the LLM:
+Pass `tool_registry.get_schemas()` to give the LLM your tool definitions.
 
 ```python
 response = await self.llm.chat(
@@ -43,7 +45,7 @@ The LLM may respond with text, tool calls, or both.
 
 ## Handling Tool Calls
 
-Collect tool calls during streaming, then execute them:
+Collect `chunk.tool_calls` during streaming, then run `tool_registry.execute()`.
 
 ```python
 from typing import List

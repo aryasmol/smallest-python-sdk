@@ -8,6 +8,8 @@ Use `start_outbound_call()` to make a single phone call. The call connects to yo
 
 ## Making a Call
 
+Call `client.start_outbound_call()` with the agent ID and phone number.
+
 ```python
 from smallestai.atoms import AtomsClient
 
@@ -45,6 +47,8 @@ Use E.164 format for phone numbers:
 
 ### Trigger from User Input
 
+Wrap the SDK call in your web app's callback handler.
+
 ```python
 # In your web app's callback endpoint
 @app.post("/request-callback")
@@ -65,6 +69,8 @@ async def request_callback(phone: str, user_id: str):
 
 ### Scheduled Callback
 
+Combine with `schedule` to run calls at specific times.
+
 ```python
 import schedule
 import time
@@ -84,6 +90,8 @@ schedule.every().day.at("09:00").do(morning_check_in)
 ```
 
 ## Error Handling
+
+Catch `ApiException` to handle invalid numbers or missing agents.
 
 ```python
 from smallestai.atoms.exceptions import ApiException

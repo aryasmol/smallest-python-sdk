@@ -16,6 +16,8 @@ Create → Start → Running → Pause/Complete
 
 ## Creating a Campaign
 
+Call `client.create_campaign()` with the agent and audience IDs.
+
 ```python
 from smallestai.atoms import AtomsClient
 
@@ -46,7 +48,7 @@ print(f"Created campaign: {campaign_id}")
 
 ## Starting a Campaign
 
-Once created, start the campaign to begin dialing:
+Run `client.start_campaign()` to begin dialing contacts.
 
 ```python
 # Start dialing
@@ -56,7 +58,7 @@ print("Campaign started - calls are being made")
 
 ## Pausing a Campaign
 
-Pause a running campaign to stop new calls (in-progress calls will complete):
+Call `client.pause_campaign()` to stop new calls (in-progress calls complete).
 
 ```python
 # Pause the campaign
@@ -67,6 +69,8 @@ print("Campaign paused - no new calls will be made")
 ## Managing Campaigns
 
 ### List All Campaigns
+
+`client.get_campaigns()` returns all campaigns in your account.
 
 ```python
 # Get all campaigns
@@ -80,6 +84,8 @@ for c in campaigns.data:
 
 ### Get Campaign Details
 
+Fetch a specific campaign with `client.get_campaign_by_id()`.
+
 ```python
 # Get a specific campaign
 campaign = client.get_campaign_by_id(id="campaign-123")
@@ -90,6 +96,8 @@ print(f"Agent: {campaign.data.agent_id}")
 ```
 
 ### Delete a Campaign
+
+Remove a campaign with `client.delete_campaign()`.
 
 ```python
 # Delete a campaign
@@ -111,7 +119,7 @@ Deleting a campaign stops all pending calls and removes the campaign permanently
 
 ## Workflow Example
 
-Here is a complete workflow for running a campaign:
+Complete flow: create, start, and poll for completion.
 
 ```python
 from smallestai.atoms import AtomsClient

@@ -34,7 +34,7 @@ The LLM doesn't run your code directly. Instead, it returns a **tool call reques
 
 ## Quick Example
 
-Here's a minimal agent with one tool:
+Decorate methods with `@function_tool()` and call `tool_registry.discover(self)` to register them.
 
 ```python
 import os

@@ -7,6 +7,8 @@ Tools are Python methods marked with `@function_tool`. The SDK automatically gen
 
 ## Basic Tool
 
+The `@function_tool()` decorator marks a method as callable by the LLM.
+
 ```python
 from smallestai.atoms.agent.tools import function_tool
 
@@ -33,7 +35,7 @@ The LLM sees this as a callable function with a description and typed parameters
 
 ## Docstring Format
 
-Use Google-style docstrings. The first line becomes the tool description.
+The LLM reads your docstring to understand when to call the tool.
 
 ```python
 @function_tool()
@@ -57,6 +59,8 @@ def search_products(self, query: str, category: str = None):
 
 ## Parameter Types
 
+Type hints define the schema the LLM uses to pass arguments.
+
 ```python
 @function_tool()
 def example(
@@ -75,7 +79,7 @@ def example(
 
 ### Enum Parameters
 
-Use `Literal` to restrict values:
+Constrain values with `Literal` from `typing`.
 
 ```python
 from typing import Literal
@@ -93,7 +97,7 @@ def set_priority(self, ticket_id: str, level: Literal["low", "medium", "high"]):
 
 ## Async Tools
 
-Tools can be async for I/O operations:
+Prefix with `async def` for database calls, HTTP requests, or other I/O.
 
 ```python
 @function_tool()
@@ -109,7 +113,7 @@ async def search_database(self, query: str):
 
 ## Accessing Session State
 
-Tools are methods on your agent class, so they have access to everything:
+Tools can read `self.` attributes for user data, DB connections, etc.
 
 ```python
 class MyAgent(OutputAgentNode):
@@ -133,7 +137,7 @@ class MyAgent(OutputAgentNode):
 
 ## Error Handling
 
-Return error info instead of raising exceptions. This lets the LLM respond naturally.
+Return `{"error": "message"}` so the LLM can respond gracefully.
 
 ```python
 @function_tool()

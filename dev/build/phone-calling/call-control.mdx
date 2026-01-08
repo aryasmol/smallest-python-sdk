@@ -8,7 +8,7 @@ Control the call lifecycle from your agent. When users say goodbye, want to spea
 
 ## End Call
 
-End the current call when the user is done:
+Send `SDKAgentEndCallEvent()` when the user is done.
 
 ```python
 from smallestai.atoms.agent.events import SDKAgentEndCallEvent
@@ -29,7 +29,7 @@ The LLM will call this when the user says things like "thanks, bye" or "that's a
 
 ## Transfer Call
 
-Transfer to a human agent or another phone number:
+Send `SDKAgentTransferConversationEvent()` to hand off to a human.
 
 ```python
 from smallestai.atoms.agent.events import (
@@ -74,7 +74,7 @@ class MyAgent(OutputAgentNode):
 
 ## Complete Example
 
-A support agent that can check orders, end calls, and transfer to humans:
+Full agent with `@function_tool` for end_call, order lookup, and streaming.
 
 ```python
 from smallestai.atoms.agent.nodes import OutputAgentNode

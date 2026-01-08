@@ -14,7 +14,7 @@ Streaming sends response chunks to the user as they're generated, rather than wa
 
 ## Basic Streaming
 
-The `generate_response()` method is an async generator. Each `yield` sends a chunk to the platform for immediate speech synthesis:
+Set `stream=True` and `yield` each `chunk.content` for instant TTS playback.
 
 ```python
 async def generate_response(self):
@@ -30,7 +30,7 @@ async def generate_response(self):
 
 ## Streaming with Tools
 
-When tool calls occur, stream the initial response, execute tools, then stream the follow-up:
+Collect tool calls while streaming, execute them, then stream the follow-up response.
 
 ```python
 async def generate_response(self):
