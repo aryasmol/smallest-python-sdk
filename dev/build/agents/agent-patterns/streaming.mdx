@@ -179,18 +179,9 @@ async def generate_response(self):
 
 <AccordionGroup>
   <Accordion title="Do's and Don'ts">
+    **Do:** Always set `stream=True` for LLM calls. Yield chunks as soon as they're available. Provide intermediate feedback during long operations. Keep responses concise since shorter means faster to speak.
 
-**Do:**
-- Always set `stream=True` for LLM calls
-- Yield chunks as soon as they're available
-- Provide intermediate feedback during long operations
-- Keep responses concise (shorter = faster to speak)
-
-**Don't:**
-- Buffer the entire response before yielding
-- Leave users in silence for more than 2 seconds
-- Yield empty strings or whitespace-only chunks
-
+    **Don't:** Buffer the entire response before yielding. Never leave users in silence for more than 2 seconds. Avoid yielding empty strings or whitespace-only chunks.
   </Accordion>
 </AccordionGroup>
 
