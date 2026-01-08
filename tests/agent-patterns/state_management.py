@@ -2,9 +2,14 @@
 Test: State Management
 Documentation: dev/build/agents/agent-patterns/state-management.mdx
 
-Demonstrates session state, context history, and turn counting.
+This test file validates state management patterns.
 Run with: python tests/agent-patterns/state_management.py
 Then: smallestai agent chat
+
+Code source mapping:
+- Lines 31-51: state-management.mdx lines 20-54 "Session State"
+- Lines 53-70: state-management.mdx lines 60-77 "Initial Variables"
+- Lines 85-92: state-management.mdx lines 85-97 "Context History"
 """
 
 import os
@@ -14,92 +19,102 @@ from dotenv import load_dotenv
 # Load .env from project root
 root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
+
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 from smallestai.atoms.agent.tools import ToolRegistry, function_tool
-from smallestai.atoms.agent.events import SDKSystemInitEvent
 from smallestai.atoms.agent.server import AtomsApp
 from smallestai.atoms.agent.session import AgentSession
-from smallestai.atoms.agent.task_manager import TaskManager
 
 
-class StatefulAgent(OutputAgentNode):
-    """Agent that demonstrates state management patterns."""
-
+# =============================================================================
+# FROM: state-management.mdx lines 20-54
+# SECTION: "Session State (Instance Variables)"
+# =============================================================================
+class DataCollectionAgent(OutputAgentNode):
     def __init__(self):
-        super().__init__(name="stateful-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
+        super().__init__(name="data-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         
-        # Session state (persists across turns)
-        self.turn_count = 0
-        self.user_name = None
-        self.collected_data = {}
+        # Session state
+        self.customer_name = None
+        self.email = None
+        self.phone = None
+        self.order_id = None
         
-        # Initialize tools
         self.tool_registry = ToolRegistry()
         self.tool_registry.discover(self)
         
         self.context.add_message({
             "role": "system",
-            "content": "You are a helpful assistant. Ask for the user's name if not known. "
-                       "Keep track of what they've told you."
+            "content": "You are a data collection agent. Ask for customer info."
         })
 
-    async def start(self, init_event: SDKSystemInitEvent, task_manager: TaskManager):
-        """Called when session starts - access initial variables here."""
+    # =========================================================================
+    # FROM: state-management.mdx lines 60-77
+    # SECTION: "Initial Variables"
+    # =========================================================================
+    async def start(self, init_event, task_manager):
         await super().start(init_event, task_manager)
         
-        # Access initial variables from platform
-        if hasattr(init_event, 'session_context'):
-            initial_vars = getattr(init_event.session_context, 'initial_variables', {})
-            self.user_name = initial_vars.get('customer_name')
-            if self.user_name:
-                self.context.add_message({
-                    "role": "system",
-                    "content": f"The customer's name is {self.user_name}."
-                })
+        ctx = init_event.session_context
+        
+        # Access initial variables
+        self.customer_id = ctx.initial_variables.get("customer_id")
+        self.account_tier = ctx.initial_variables.get("tier")
+        self.language = ctx.initial_variables.get("language", "en")
+        
+        # Use them to customize behavior
+        if self.account_tier == "premium":
+            self.context.add_message({
+                "role": "system",
+                "content": "This is a premium customer. Prioritize their requests."
+            })
+    # =========================================================================
+    # END: state-management.mdx Initial Variables
+    # =========================================================================
 
     @function_tool()
-    def save_user_info(self, field: str, value: str):
-        """Save information about the user.
+    def save_customer_info(
+        self,
+        name: str = None,
+        email: str = None,
+        phone: str = None
+    ) -> dict:
+        """Save customer information."""
+        if name:
+            self.customer_name = name
+        if email:
+            self.email = email
+        if phone:
+            self.phone = phone
         
-        Args:
-            field: The type of information (name, email, preference, etc.)
-            value: The value to save
-        """
-        self.collected_data[field] = value
-        if field == "name":
-            self.user_name = value
-        return {"saved": True, "field": field, "value": value}
-
-    @function_tool()
-    def get_user_info(self, field: str):
-        """Get previously saved information about the user.
-        
-        Args:
-            field: The type of information to retrieve
-        """
-        if field in self.collected_data:
-            return {"found": True, "field": field, "value": self.collected_data[field]}
-        return {"found": False, "field": field}
+        return {"saved": True, "collected": self._get_collected()}
+    
+    def _get_collected(self) -> dict:
+        return {
+            "name": self.customer_name,
+            "email": self.email,
+            "phone": self.phone
+        }
+    # =========================================================================
+    # END: state-management.mdx Session State
+    # =========================================================================
 
     async def generate_response(self):
-        """Generate response with state awareness."""
-        self.turn_count += 1
+        # =====================================================================
+        # FROM: state-management.mdx lines 85-97
+        # SECTION: "Context History"
+        # =====================================================================
+        # Access full message history
+        all_messages = self.context.messages
         
-        # Access conversation history
-        user_messages = [m for m in self.context.messages if m["role"] == "user"]
+        # Count turns (from docs)
+        user_turns = sum(1 for m in all_messages if m["role"] == "user")
+        # =====================================================================
+        # END: state-management.mdx Context History
+        # =====================================================================
         
-        # Example: Add context about the turn
-        if self.turn_count == 1:
-            yield "Hello! "
-        elif self.turn_count > 5:
-            yield "We've been chatting for a while! "
-        
-        # Generate LLM response
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True,
@@ -113,7 +128,6 @@ class StatefulAgent(OutputAgentNode):
             if chunk.tool_calls:
                 tool_calls.extend(chunk.tool_calls)
         
-        # Handle tool calls if any
         if tool_calls:
             results = await self.tool_registry.execute(
                 tool_calls=tool_calls, parallel=True
@@ -126,25 +140,21 @@ class StatefulAgent(OutputAgentNode):
                     "tool_calls": [
                         {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": str(tc.arguments)}}
                         for tc in tool_calls
-                    ],
+                    ]
                 },
-                *[
-                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
-                    for tc, result in zip(tool_calls, results)
-                ],
+                *[{"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                  for tc, result in zip(tool_calls, results)]
             ])
             
-            final_response = await self.llm.chat(
-                messages=self.context.messages, stream=True
-            )
-            async for chunk in final_response:
+            final = await self.llm.chat(messages=self.context.messages, stream=True)
+            async for chunk in final:
                 if chunk.content:
                     yield chunk.content
 
 
+# Standard AtomsApp setup (not from docs)
 async def setup(session: AgentSession):
-    """Set up the agent session."""
-    agent = StatefulAgent()
+    agent = DataCollectionAgent()
     session.add_node(agent)
     await session.start()
     await session.wait_until_complete()

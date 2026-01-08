@@ -1,10 +1,13 @@
 """
-Test: Streaming with Tool Calls
+Test: Streaming with Tools
 Documentation: dev/build/agents/agent-patterns/streaming.mdx
 
-Demonstrates streaming responses with tool execution.
+This test file validates the streaming with tools pattern.
 Run with: python tests/agent-patterns/streaming_tools.py
 Then: smallestai agent chat
+
+Code source mapping:
+- Lines 50-92: streaming.mdx lines 35-85 "Streaming with Tools"
 """
 
 import os
@@ -14,88 +17,51 @@ from dotenv import load_dotenv
 # Load .env from project root
 root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
-from typing import List
+
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
-from smallestai.atoms.agent.clients.types import ToolCall
 from smallestai.atoms.agent.tools import ToolRegistry, function_tool
 from smallestai.atoms.agent.server import AtomsApp
 from smallestai.atoms.agent.session import AgentSession
 
 
 class StreamingToolAgent(OutputAgentNode):
-    """Agent that streams responses and can call tools."""
-
     def __init__(self):
         super().__init__(name="streaming-tool-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         
-        # Initialize tool registry
         self.tool_registry = ToolRegistry()
         self.tool_registry.discover(self)
-        self.tool_schemas = self.tool_registry.get_schemas()
+        self.tool_schemas = self.tool_registry.get_schemas()  # Used in docs example
         
         self.context.add_message({
             "role": "system",
-            "content": "You are a helpful assistant with access to weather and calculator tools. "
-                       "Use them when appropriate."
+            "content": "You help users check weather. Use the get_weather tool."
         })
 
     @function_tool()
-    def get_weather(self, location: str, unit: str = "celsius"):
+    def get_weather(self, location: str):
         """Get current weather for a location.
         
         Args:
-            location: City and state, e.g., "San Francisco, CA"
-            unit: Temperature unit (celsius or fahrenheit)
+            location: City name, e.g. "San Francisco, CA"
         """
-        weather_data = {
-            "San Francisco, CA": {"temp": 18, "conditions": "Foggy"},
-            "New York, NY": {"temp": 22, "conditions": "Sunny"},
-            "London, UK": {"temp": 15, "conditions": "Rainy"},
-        }
-        result = weather_data.get(location, {"temp": 20, "conditions": "Clear"})
-        return {
-            "location": location,
-            "temperature": result["temp"],
-            "unit": unit,
-            "conditions": result["conditions"],
-        }
+        return {"temp": 72, "conditions": "Sunny", "location": location}
 
-    @function_tool()
-    def calculate(self, operation: str, a: float, b: float):
-        """Perform mathematical calculation.
-        
-        Args:
-            operation: Operation to perform (add, subtract, multiply, divide)
-            a: First number
-            b: Second number
-        """
-        operations = {
-            "add": lambda x, y: x + y,
-            "subtract": lambda x, y: x - y,
-            "multiply": lambda x, y: x * y,
-            "divide": lambda x, y: x / y if y != 0 else "Error: Division by zero",
-        }
-        if operation not in operations:
-            return {"error": f"Unknown operation: {operation}"}
-        result = operations[operation](a, b)
-        return {"operation": operation, "a": a, "b": b, "result": result}
-
+    # =========================================================================
+    # FROM: streaming.mdx lines 35-85
+    # SECTION: "Streaming with Tools"
+    # =========================================================================
     async def generate_response(self):
-        """Generate response with tool calling support."""
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True,
             tools=self.tool_schemas
         )
         
-        tool_calls: List[ToolCall] = []
+        tool_calls = []
         
-        # Stream first response and collect tool calls
+        # Stream first response
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
@@ -136,10 +102,13 @@ class StreamingToolAgent(OutputAgentNode):
             async for chunk in final_response:
                 if chunk.content:
                     yield chunk.content
+    # =========================================================================
+    # END: streaming.mdx Streaming with Tools
+    # =========================================================================
 
 
+# Standard AtomsApp setup (not from docs)
 async def setup(session: AgentSession):
-    """Set up the agent session."""
     agent = StreamingToolAgent()
     session.add_node(agent)
     await session.start()

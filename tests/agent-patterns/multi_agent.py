@@ -1,10 +1,14 @@
 """
-Test: Multi-Agent Orchestration (Router Pattern)
+Test: Multi-Agent Orchestration
 Documentation: dev/build/agents/agent-patterns/multi-agent-orchestration.mdx
 
-Demonstrates routing between specialist agents.
+This test file validates multi-agent routing patterns.
 Run with: python tests/agent-patterns/multi_agent.py
 Then: smallestai agent chat
+
+Code source mapping:
+- Lines 28-65: multi-agent-orchestration.mdx lines 38-86 "The Router Pattern"
+- Lines 68-85: multi-agent-orchestration.mdx lines 90-111 "Setting Up the Graph"
 """
 
 import os
@@ -14,35 +18,63 @@ from dotenv import load_dotenv
 # Load .env from project root
 root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
-from typing import List
-from smallestai.atoms.agent.nodes import OutputAgentNode
+
+from smallestai.atoms.agent.nodes import Node, OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
-from smallestai.atoms.agent.clients.types import ToolCall
-from smallestai.atoms.agent.tools import ToolRegistry, function_tool
 from smallestai.atoms.agent.server import AtomsApp
 from smallestai.atoms.agent.session import AgentSession
 
 
-class SalesAgent(OutputAgentNode):
-    """Specialist agent for sales inquiries."""
+# =============================================================================
+# FROM: multi-agent-orchestration.mdx lines 38-86
+# SECTION: "The Router Pattern"
+# =============================================================================
+class RouterNode(Node):
+    """Routes conversations to the appropriate specialist."""
+    
+    def __init__(self, sales_agent, support_agent, billing_agent):
+        super().__init__(name="router")
+        self.sales = sales_agent
+        self.support = support_agent
+        self.billing = billing_agent
 
+    async def process_event(self, event):
+        # Simple keyword-based routing
+        if hasattr(event, "content"):
+            content = event.content.lower()
+            
+            if any(word in content for word in ["buy", "price", "demo"]):
+                event.metadata["route"] = "sales"
+            elif any(word in content for word in ["broken", "help", "issue"]):
+                event.metadata["route"] = "support"
+            elif any(word in content for word in ["invoice", "payment", "bill"]):
+                event.metadata["route"] = "billing"
+            else:
+                event.metadata["route"] = "support"  # Default
+        
+        await self.send_event(event)
+
+
+class SalesAgent(OutputAgentNode):
+    """Handles sales inquiries."""
+    
     def __init__(self):
         super().__init__(name="sales-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
-        
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         self.context.add_message({
             "role": "system",
-            "content": "You are a sales specialist. Help with pricing, plans, and purchasing. "
-                       "Be enthusiastic but not pushy."
+            "content": "You are a sales agent. Help with pricing and demos."
         })
-
+    
+    async def process_event(self, event):
+        if event.metadata.get("route") == "sales":
+            await super().process_event(event)
+        else:
+            await self.send_event(event)
+    
     async def generate_response(self):
         response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
+            messages=self.context.messages, stream=True
         )
         async for chunk in response:
             if chunk.content:
@@ -50,124 +82,87 @@ class SalesAgent(OutputAgentNode):
 
 
 class SupportAgent(OutputAgentNode):
-    """Specialist agent for technical support."""
-
+    """Handles support requests."""
+    
     def __init__(self):
         super().__init__(name="support-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
-        
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         self.context.add_message({
             "role": "system",
-            "content": "You are a technical support specialist. Help troubleshoot issues. "
-                       "Ask clarifying questions when needed."
+            "content": "You are a support agent. Help with issues."
         })
-
+    
+    async def process_event(self, event):
+        if event.metadata.get("route") == "support":
+            await super().process_event(event)
+        else:
+            await self.send_event(event)
+    
     async def generate_response(self):
         response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
+            messages=self.context.messages, stream=True
         )
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
 
 
-class RouterAgent(OutputAgentNode):
-    """Router that directs requests to specialist agents."""
-
+class BillingAgent(OutputAgentNode):
+    """Handles billing inquiries."""
+    
     def __init__(self):
-        super().__init__(name="router-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
-        
-        self.tool_registry = ToolRegistry()
-        self.tool_registry.discover(self)
-        
+        super().__init__(name="billing-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         self.context.add_message({
             "role": "system",
-            "content": "You are a router. Analyze user requests and route to the appropriate department. "
-                       "Use route_to_sales for pricing/purchasing, route_to_support for technical issues."
+            "content": "You are a billing agent. Help with invoices."
         })
-
-    @function_tool()
-    def route_to_sales(self, reason: str):
-        """Route the user to the sales team.
-        
-        Args:
-            reason: Why this request should go to sales
-        """
-        return {"routed": True, "department": "sales", "reason": reason}
-
-    @function_tool()
-    def route_to_support(self, reason: str):
-        """Route the user to technical support.
-        
-        Args:
-            reason: Why this request should go to support
-        """
-        return {"routed": True, "department": "support", "reason": reason}
-
+    
+    async def process_event(self, event):
+        if event.metadata.get("route") == "billing":
+            await super().process_event(event)
+        else:
+            await self.send_event(event)
+    
     async def generate_response(self):
         response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True,
-            tools=self.tool_registry.get_schemas()
+            messages=self.context.messages, stream=True
         )
-        
-        tool_calls: List[ToolCall] = []
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
-            if chunk.tool_calls:
-                tool_calls.extend(chunk.tool_calls)
-        
-        if tool_calls:
-            results = await self.tool_registry.execute(
-                tool_calls=tool_calls, parallel=True
-            )
-            
-            self.context.add_messages([
-                {
-                    "role": "assistant",
-                    "content": "",
-                    "tool_calls": [
-                        {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": str(tc.arguments)}}
-                        for tc in tool_calls
-                    ],
-                },
-                *[
-                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
-                    for tc, result in zip(tool_calls, results)
-                ],
-            ])
-            
-            # Routing happens through tool results
-            for tc, result in zip(tool_calls, results):
-                if hasattr(result, 'get') and result.get('department'):
-                    dept = result['department']
-                    yield f"\nRouting you to {dept}..."
-            
-            final = await self.llm.chat(
-                messages=self.context.messages, stream=True
-            )
-            async for chunk in final:
-                if chunk.content:
-                    yield chunk.content
+# =============================================================================
+# END: multi-agent-orchestration.mdx The Router Pattern
+# =============================================================================
 
 
+# =============================================================================
+# FROM: multi-agent-orchestration.mdx lines 90-111
+# SECTION: "Setting Up the Graph"
+# =============================================================================
 async def setup(session: AgentSession):
-    """Set up multi-agent session with router."""
-    # In a real setup, you'd use session.add_edge() to connect nodes
-    # For this demo, we just use the router
-    router = RouterAgent()
+    # Create agents
+    sales = SalesAgent()
+    support = SupportAgent()
+    billing = BillingAgent()
+    router = RouterNode(sales, support, billing)
+    
+    # Add to session
     session.add_node(router)
+    session.add_node(sales)
+    session.add_node(support)
+    session.add_node(billing)
+    
+    # Connect the graph
+    session.add_edge(router, sales)
+    session.add_edge(router, support)
+    session.add_edge(router, billing)
+    
     await session.start()
     await session.wait_until_complete()
+# =============================================================================
+# END: multi-agent-orchestration.mdx Setting Up the Graph
+# =============================================================================
 
 
 if __name__ == "__main__":
