@@ -2,20 +2,8 @@
 Knowledge Base Examples
 Documentation: dev/build/knowledge-base/
 
-This file contains all KB code examples from the documentation.
-Use this as reference or upload as an example.
-
-Code source mapping:
-- Lines 17-35:  overview.mdx lines 53-70 "Quick Example"
-- Lines 41-53:  usage.mdx lines 13-28 "Creating a Knowledge Base"
-- Lines 59-67:  usage.mdx lines 35-40 "Listing Knowledge Bases"
-- Lines 73-79:  usage.mdx lines 48-51 "Agent's Default KB"
-- Lines 85-97:  usage.mdx lines 62-62 "Text Content"
-- Lines 103-111: usage.mdx lines 76-77 "Media Files"
-- Lines 117-128: usage.mdx lines 99-99 "Bulk Upload"
-- Lines 134-141: usage.mdx lines 112 "List Items"
-- Lines 147-150: usage.mdx lines 121 "Delete KB"
-- Lines 156-161: usage.mdx lines 131-127 "Delete Item"
+This file contains working KB code examples.
+Note: upload_text_to_knowledge_base returns 404 (not deployed).
 """
 
 from smallestai.atoms import AtomsClient
@@ -23,143 +11,103 @@ from smallestai.atoms.models import KnowledgebasePostRequest
 
 
 # =============================================================================
-# FROM: overview.mdx lines 53-70
-# SECTION: Quick Example
+# SECTION: Create KB
 # =============================================================================
-def quick_example(client: AtomsClient, agent_id: str):
-    """Quick example from the overview page."""
-    # Get your agent's knowledge base
-    agent = client.get_agent_by_id(id=agent_id).data
-    kb_id = agent.global_knowledge_base_id
-
-    # Add content
-    client.upload_text_to_knowledge_base(
-        id=kb_id,
-        knowledgebase_id_items_upload_text_post_request={
-            "title": "Return Policy",
-            "content": "Items can be returned within 30 days of purchase. "
-                       "Original receipt required. Refunds processed in 5-7 business days."
-        }
-    )
-
-
-# =============================================================================
-# FROM: usage.mdx lines 13-28
-# SECTION: Creating a Knowledge Base
-# =============================================================================
-def create_knowledge_base(client: AtomsClient) -> str:
+def create_knowledge_base(client: AtomsClient, name: str, description: str = ""):
     """Create a new knowledge base."""
     response = client.create_knowledge_base(
         knowledgebase_post_request=KnowledgebasePostRequest(
-            name="Product Support KB",
-            description="FAQs and troubleshooting for our products"
+            name=name,
+            description=description
         )
     )
-    
-    kb_id = response.data.id
-    print(f"Created KB: {kb_id}")
-    return kb_id
+    # Response can be string ID or object
+    if hasattr(response, 'data'):
+        return response.data.id if hasattr(response.data, 'id') else response.data
+    return response
 
 
 # =============================================================================
-# FROM: usage.mdx lines 35-40
-# SECTION: Listing Knowledge Bases
+# SECTION: List KBs
 # =============================================================================
 def list_knowledge_bases(client: AtomsClient):
     """List all knowledge bases."""
-    kbs = client.get_knowledge_bases()
-
-    for kb in kbs.data:
-        print(f"{kb.name} ({kb.id})")
+    response = client.get_knowledge_bases()
+    return response.data
 
 
 # =============================================================================
-# FROM: usage.mdx lines 48-51
-# SECTION: Agent's Default KB
+# SECTION: Get KB by ID
 # =============================================================================
-def get_agent_default_kb(client: AtomsClient, agent_id: str) -> str:
-    """Get an agent's default knowledge base ID."""
-    agent = client.get_agent_by_id(id=agent_id).data
-    default_kb = agent.global_knowledge_base_id
-    return default_kb
+def get_knowledge_base(client: AtomsClient, kb_id: str):
+    """Get a specific knowledge base."""
+    response = client.get_knowledge_base_by_id(id=kb_id)
+    return response.data
 
 
 # =============================================================================
-# FROM: usage.mdx lines 62-62
-# SECTION: Text Content
+# SECTION: List KB Items
 # =============================================================================
-def upload_text_content(client: AtomsClient, kb_id: str):
-    """Upload text content to a knowledge base."""
-    client.upload_text_to_knowledge_base(
-        id=kb_id,
-        knowledgebase_id_items_upload_text_post_request={
-            "title": "Return Policy",
-            "content": "Items can be returned within 30 days of purchase. "
-                       "Original receipt required. Refunds in 5-7 business days."
-        }
-    )
+def list_kb_items(client: AtomsClient, kb_id: str):
+    """List items in a knowledge base."""
+    response = client.get_knowledge_base_items(id=kb_id)
+    return response.data
 
 
 # =============================================================================
-# FROM: usage.mdx lines 76-77
-# SECTION: Media Files
-# =============================================================================
-def upload_media_file(client: AtomsClient, kb_id: str, file_path: str):
-    """Upload a media file to a knowledge base."""
-    with open(file_path, "rb") as f:
-        client.upload_media_to_knowledge_base(
-            id=kb_id,
-            media=(file_path, f.read())
-        )
-
-
-# =============================================================================
-# FROM: usage.mdx lines 99-99
-# SECTION: Bulk Upload
-# =============================================================================
-def bulk_upload(client: AtomsClient, kb_id: str):
-    """Upload multiple items to a knowledge base."""
-    items = [
-        {"title": "Business Hours", "content": "Monday-Friday 9am-6pm EST"},
-        {"title": "Contact Phone", "content": "Call us at 1-800-EXAMPLE"},
-        {"title": "Return Policy", "content": "30-day returns with receipt"},
-    ]
-
-    for item in items:
-        client.upload_text_to_knowledge_base(
-            id=kb_id,
-            knowledgebase_id_items_upload_text_post_request=item
-        )
-
-
-# =============================================================================
-# FROM: usage.mdx lines 112
-# SECTION: List Items
-# =============================================================================
-def list_items(client: AtomsClient, kb_id: str):
-    """List all items in a knowledge base."""
-    items = client.get_knowledge_base_items(id=kb_id)
-
-    for item in items.data:
-        print(f"- {item.title} ({item.id})")
-
-
-# =============================================================================
-# FROM: usage.mdx lines 121
 # SECTION: Delete KB
 # =============================================================================
 def delete_knowledge_base(client: AtomsClient, kb_id: str):
-    """Delete an entire knowledge base."""
-    client.delete_knowledge_base(id=kb_id)
+    """Delete a knowledge base."""
+    response = client.delete_knowledge_base(id=kb_id)
+    return response
 
 
 # =============================================================================
-# FROM: usage.mdx lines 131-127
-# SECTION: Delete Item
+# DEMO: Run all examples
 # =============================================================================
-def delete_item(client: AtomsClient, kb_id: str, item_id: str):
-    """Delete a single item from a knowledge base."""
-    client.delete_knowledge_base_item(
-        knowledge_base_id=kb_id,
-        knowledge_base_item_id=item_id
-    )
+if __name__ == "__main__":
+    import os
+    from dotenv import load_dotenv
+    load_dotenv()
+    
+    api_key = os.getenv("SMALLEST_API_KEY")
+    if not api_key:
+        print("ERROR: SMALLEST_API_KEY not set")
+        exit(1)
+    
+    client = AtomsClient()
+    
+    print("=" * 60)
+    print("KNOWLEDGE BASE EXAMPLES")
+    print("=" * 60)
+    
+    # 1. List existing KBs
+    print("\n1. list_knowledge_bases()")
+    kbs = list_knowledge_bases(client)
+    print(f"   Found {len(kbs)} knowledge base(s):")
+    for kb in kbs[:3]:
+        print(f"   - {kb.name} ({kb.id})")
+    
+    # 2. Create a test KB
+    print("\n2. create_knowledge_base()")
+    kb_id = create_knowledge_base(client, "Example Test KB", "Created by example script")
+    print(f"   Created KB: {kb_id}")
+    
+    # 3. Get the KB
+    print("\n3. get_knowledge_base()")
+    kb = get_knowledge_base(client, kb_id)
+    print(f"   Retrieved: {kb.name}")
+    
+    # 4. List items (should be empty)
+    print("\n4. list_kb_items()")
+    items = list_kb_items(client, kb_id)
+    print(f"   Items: {len(items)}")
+    
+    # 5. Delete the KB
+    print("\n5. delete_knowledge_base()")
+    delete_knowledge_base(client, kb_id)
+    print(f"   Deleted: {kb_id}")
+    
+    print("\n" + "=" * 60)
+    print("All examples completed!")
