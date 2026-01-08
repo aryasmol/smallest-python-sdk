@@ -120,26 +120,32 @@ test("upload_text_to_knowledge_base", lambda: client.upload_text_to_knowledge_ba
 print("\n[4. Upload Media Content]")
 print("     (Note: backend only accepts PDF files)")
 
-# Create a minimal valid PDF
-# This is the smallest valid PDF structure
-pdf_content = b"""%PDF-1.0
+# Create a valid PDF with actual text content
+# This PDF contains "Hello World" as text
+pdf_content = b"""%PDF-1.4
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj
-3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj
+4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+5 0 obj<</Length 44>>stream
+BT /F1 24 Tf 100 700 Td (Hello World!) Tj ET
+endstream endobj
 xref
-0 4
+0 6
 0000000000 65535 f 
 0000000009 00000 n 
 0000000052 00000 n 
-0000000101 00000 n 
-trailer<</Size 4/Root 1 0 R>>
+0000000102 00000 n 
+0000000221 00000 n 
+0000000290 00000 n 
+trailer<</Size 6/Root 1 0 R>>
 startxref
-170
+382
 %%EOF"""
 
 test("upload_media_to_knowledge_base", lambda: client.upload_media_to_knowledge_base(
     id=kb_id,
-    media=("test_document.pdf", pdf_content)
+    media=("company_info.pdf", pdf_content)
 ))
 
 # =============================================================================
@@ -151,12 +157,23 @@ time.sleep(3)
 items_result = test("get_knowledge_base_items", lambda: client.get_knowledge_base_items(id=kb_id))
 
 if items_result and hasattr(items_result, 'data') and items_result.data:
-    print(f"\n     📄 Items in KB:")
+    print(f"\n     📄 Items in KB ({len(items_result.data)} found):")
     for item in items_result.data:
-        title = getattr(item, 'title', 'Untitled')
-        item_id = getattr(item, 'id', 'unknown')
-        status = getattr(item, 'status', 'unknown')
-        print(f"        - {title} ({item_id}) [status: {status}]")
+        print(f"\n        ────────────────────────────────")
+        print(f"        ID:         {item.id}")
+        print(f"        Type:       {item.item_type}")
+        print(f"        Status:     {item.processing_status}")
+        if item.file_name:
+            print(f"        File:       {item.file_name}")
+        if item.title:
+            print(f"        Title:      {item.title}")
+        if item.content:
+            content_preview = item.content[:100] + "..." if len(item.content) > 100 else item.content
+            print(f"        Content:    {content_preview}")
+        if item.content_type:
+            print(f"        MIME Type:  {item.content_type}")
+        if item.size:
+            print(f"        Size:       {item.size} bytes")
 else:
     print("     ⚠ No items found yet")
 
