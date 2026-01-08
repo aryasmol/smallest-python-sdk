@@ -155,7 +155,6 @@
             "dev/build/phone-calling/overview",
             "dev/build/phone-calling/outbound-calls",
             "dev/build/phone-calling/call-control",
-            "dev/build/phone-calling/campaigns",
             "dev/build/phone-calling/call-logs"
           ]
         },
