@@ -27,6 +27,8 @@ The `Node` class is the raw primitive. It gives you full control but assumes not
 
 **Use Case**: Router, API Fetcher, Database Logger, Analytics Tracker.
 
+Override `process_event()` to handle incoming events.
+
 ```python
 from smallestai.atoms.agent.nodes import Node
 
@@ -50,6 +52,8 @@ This is the most common node type. It is a full-featured conversational agent de
 *   **Context Management**: Maintains conversation history automatically.
 
 **Use Case**: The "brain" of your bot—Sales Agent, Support Agent, Triage Agent.
+
+Implement `generate_response()` as an async generator that yields text chunks.
 
 ```python
 from smallestai.atoms.agent.nodes import OutputAgentNode

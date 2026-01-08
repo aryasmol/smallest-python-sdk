@@ -15,7 +15,7 @@ Voice agents need to remember things. User names, order IDs, preferences, and wh
 
 ## Session State (Instance Variables)
 
-The simplest form of state is instance variables on your agent:
+Store data on `self` to remember it across turns within a call.
 
 ```python
 class DataCollectionAgent(OutputAgentNode):
@@ -55,7 +55,7 @@ class DataCollectionAgent(OutputAgentNode):
 
 ## Initial Variables
 
-Sessions receive initial variables from the caller:
+Access caller-provided data via `self.initial_variables` in `__init__`.
 
 ```python
 async def start(self, init_event, task_manager):

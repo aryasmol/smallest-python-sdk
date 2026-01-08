@@ -26,7 +26,7 @@ Create two files: one for the agent logic, and one to run the application.
 
 <Steps>
   <Step title="Create my_agent.py">
-    This file defines what your agent does.
+    Subclass `OutputAgentNode` and implement `generate_response()` to stream LLM output.
 
     ```python my_agent.py
     import os
@@ -49,7 +49,7 @@ Create two files: one for the agent logic, and one to run the application.
   </Step>
 
   <Step title="Create main.py">
-    This file is the entry point that runs your agent.
+    Wire up `AtomsApp` with a `setup_handler` that adds your agent to the session.
 
     ```python main.py
     from smallestai.atoms.agent.server import AtomsApp

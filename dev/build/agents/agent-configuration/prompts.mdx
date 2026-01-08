@@ -7,6 +7,8 @@ Prompts tell the LLM who your agent is, how it should respond, and what it shoul
 
 ## Basic Structure
 
+Call `self.context.add_message()` in `__init__` to set the system prompt.
+
 ```python
 self.context.add_message({
     "role": "system",

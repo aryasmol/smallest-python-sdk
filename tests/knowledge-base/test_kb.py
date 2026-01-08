@@ -17,10 +17,10 @@ import sys
 from pathlib import Path
 
 # Add SDK to path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'smallest-python-sdk-feat-agent-sdk copy'))
+# sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'smallest-python-sdk-feat-agent-sdk copy'))
 
 from dotenv import load_dotenv
-load_dotenv(Path(__file__).resolve().parents[2] / '.env')
+load_dotenv()
 
 # Check for API key
 api_key = os.getenv("SMALLEST_API_KEY")
