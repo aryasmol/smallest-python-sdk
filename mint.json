@@ -82,8 +82,7 @@
               "pages": [
                 "dev/build/agents/tools-functions/overview",
                 "dev/build/agents/tools-functions/defining-tools",
-                "dev/build/agents/tools-functions/executing-tools",
-                "dev/build/agents/tools-functions/built-in-tools"
+                "dev/build/agents/tools-functions/executing-tools"
               ]
             },
             {
@@ -166,6 +165,7 @@
           "pages": [
             "dev/build/phone-calling/overview",
             "dev/build/phone-calling/outbound-calls",
+            "dev/build/phone-calling/call-control",
             "dev/build/phone-calling/campaigns",
             "dev/build/phone-calling/call-logs"
           ]
