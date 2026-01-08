@@ -1,14 +1,23 @@
 """
-Test: Tool Calling
-Documentation: dev/build/agents/tools-functions/overview.mdx
+Test: Tool Calling & Execution
+Documentation:
+  - dev/build/agents/tools-functions/overview.mdx
+  - dev/build/agents/tools-functions/executing-tools.mdx
 
-This test file validates the code examples from the Tools documentation.
+This test file validates the code examples from both Tools documentation pages.
 Run with: python tests/tools-functions/tool_calling.py
 Then: smallestai agent chat
 
 Code source mapping:
-- Lines 25-107: overview.mdx lines 39-107 "Quick Example"
-- Lines 110-116: Standard AtomsApp setup
+- Lines 31-40:  overview.mdx lines 45-57, executing-tools.mdx lines 13-20 (ToolRegistry setup)
+- Lines 42-53:  overview.mdx lines 59-67, executing-tools.mdx lines 22-25 (@function_tool)
+- Lines 55-98:  overview.mdx lines 69-106, executing-tools.mdx lines 48-118 (generate_response)
+
+Parallel execution (executing-tools.mdx lines 133-138):
+- parallel=True  → Tools run concurrently (faster, use when tools are independent)
+- parallel=False → Tools run sequentially (use when tools depend on each other)
+  ⚠️ WARNING: If your tools have dependencies (e.g., get_user_id → get_user_orders),
+  using parallel=True will BREAK because the second tool runs before the first finishes.
 """
 
 import os
@@ -20,8 +29,8 @@ root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
 
 # =============================================================================
-# FROM: dev/build/agents/tools-functions/overview.mdx (lines 39-107)
-# SECTION: "Quick Example"
+# FROM: overview.mdx lines 40-43, executing-tools.mdx lines 10-11
+# SECTION: Imports
 # =============================================================================
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
@@ -33,7 +42,10 @@ class WeatherAgent(OutputAgentNode):
         super().__init__(name="weather-agent")
         self.llm = OpenAIClient(model="gpt-4o-mini")
         
-        # Set up tools
+        # =====================================================================
+        # FROM: overview.mdx lines 50-52, executing-tools.mdx lines 18-20
+        # SECTION: Set up tools
+        # =====================================================================
         self.tool_registry = ToolRegistry()
         self.tool_registry.discover(self)
         
@@ -42,6 +54,10 @@ class WeatherAgent(OutputAgentNode):
             "content": "You help users check the weather."
         })
     
+    # =========================================================================
+    # FROM: overview.mdx lines 59-67, executing-tools.mdx lines 22-25
+    # SECTION: @function_tool decorator
+    # =========================================================================
     @function_tool()
     def get_weather(self, location: str):
         """Get current weather for a location.
@@ -52,14 +68,25 @@ class WeatherAgent(OutputAgentNode):
         # Your API call here
         return {"temp": 72, "conditions": "Sunny"}
     
+    # =========================================================================
+    # FROM: overview.mdx lines 69-106, executing-tools.mdx lines 48-118
+    # SECTION: generate_response with tool handling
+    # =========================================================================
     async def generate_response(self):
-        # Call LLM with tools
+        # ---------------------------------------------------------------------
+        # FROM: executing-tools.mdx lines 34-39
+        # Pass tool schemas to the LLM
+        # ---------------------------------------------------------------------
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True,
-            tools=self.tool_registry.get_schemas()
+            tools=self.tool_registry.get_schemas()  # executing-tools.mdx line 38
         )
         
+        # ---------------------------------------------------------------------
+        # FROM: executing-tools.mdx lines 59-66
+        # Stream response and collect tool calls
+        # ---------------------------------------------------------------------
         tool_calls = []
         async for chunk in response:
             if chunk.content:
@@ -67,11 +94,25 @@ class WeatherAgent(OutputAgentNode):
             if chunk.tool_calls:
                 tool_calls.extend(chunk.tool_calls)
         
-        # If LLM requested tools, execute them
+        # ---------------------------------------------------------------------
+        # FROM: executing-tools.mdx lines 83-118
+        # Execute tools and feed results back
+        # 
+        # ⚠️ parallel=True: Tools run concurrently (faster)
+        # ⚠️ parallel=False: Tools run sequentially (for dependent tools)
+        # 
+        # WILL BREAK if parallel=True with dependent tools like:
+        #   tool1: get_user_id(username) → returns user_id
+        #   tool2: get_orders(user_id)   → needs user_id from tool1
+        # In this case, set parallel=False
+        # ---------------------------------------------------------------------
         if tool_calls:
-            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
+            results = await self.tool_registry.execute(
+                tool_calls=tool_calls,
+                parallel=True  # executing-tools.mdx line 135 - change to False if tools depend on each other
+            )
             
-            # Add results to context
+            # FROM: executing-tools.mdx lines 88-108
             self.context.add_messages([
                 {
                     "role": "assistant",
@@ -85,14 +126,14 @@ class WeatherAgent(OutputAgentNode):
                   for tc, result in zip(tool_calls, results)]
             ])
             
-            # Get final response
+            # FROM: executing-tools.mdx lines 111-118
             final = await self.llm.chat(messages=self.context.messages, stream=True)
             async for chunk in final:
                 if chunk.content:
                     yield chunk.content
 
 # =============================================================================
-# END: overview.mdx Quick Example
+# END: Documentation code
 # =============================================================================
 
 

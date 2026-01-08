@@ -138,6 +138,9 @@ results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
 results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=False)
 ```
 
+> [!WARNING]
+> If your tools have dependencies—e.g., `get_user_id()` returns a value needed by `get_user_orders(user_id)`—using `parallel=True` will **break** because both tools run simultaneously. Use `parallel=False` for dependent tools.
+
 ---
 
 ## Tips
