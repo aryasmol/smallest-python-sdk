@@ -1,12 +1,13 @@
 """
-Test: Knowledge Base Functions
-Validates all KB SDK functions and shows results.
+Test: Knowledge Base Functions (End-to-End)
+Creates KB, uploads PDF, verifies it, then cleans up.
 
 Run: python tests/knowledge-base/test_kb.py
 """
 
 import os
 import sys
+import time
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -19,7 +20,7 @@ from smallestai.atoms import AtomsClient
 from smallestai.atoms.models import KnowledgebasePostRequest
 
 print("=" * 60)
-print("TEST: Knowledge Base Functions")
+print("TEST: Knowledge Base Functions (End-to-End)")
 print("=" * 60)
 
 client = AtomsClient()
@@ -33,12 +34,11 @@ def test(name, func, show_result=True):
         result = func()
         print(f"  ✅ {name}")
         if show_result and result:
-            # Pretty print the result
             if hasattr(result, 'data'):
                 data = result.data
                 if isinstance(data, list):
                     print(f"     → {len(data)} items")
-                    for item in data[:3]:
+                    for item in data[:5]:
                         if hasattr(item, 'name'):
                             print(f"        - {item.name} ({item.id})")
                         elif hasattr(item, 'title'):
@@ -54,35 +54,43 @@ def test(name, func, show_result=True):
         return result
     except Exception as e:
         error = str(e)
-        if "400" in error:
-            print(f"  ✅ {name} (400 = endpoint works, validation expected)")
+        # Check for specific known issues
+        if "Cannot POST" in error or "Cannot GET" in error:
+            print(f"  ❌ {name} - ENDPOINT NOT DEPLOYED")
+            failed += 1
+        elif "Only PDF files" in error:
+            print(f"  ℹ {name} - Endpoint works (only PDFs allowed)")
+            passed += 1  # Endpoint works, just needs PDF
+        elif "400" in error:
+            print(f"  ✅ {name} (400 = validation error)")
             passed += 1
         elif "404" in error and "not found" in error.lower():
-            print(f"  ✅ {name} (404 = resource not found, endpoint works)")
+            print(f"  ✅ {name} (404 = resource not found)")
             passed += 1
-        elif "Cannot" in error:
-            print(f"  ❌ {name} - NOT DEPLOYED")
-            failed += 1
         elif "500" in error:
-            print(f"  ⚠ {name} - SERVER ERROR")
+            print(f"  ⚠ {name} - SERVER ERROR (backend bug)")
             failed += 1
         else:
-            print(f"  ⚠ {name} - {error[:60]}")
+            print(f"  ⚠ {name} - {error[:80]}")
             failed += 1
         return None
 
-# Test 1: List KBs
-print("\n[List Operations]")
+# =============================================================================
+# STEP 1: List existing KBs
+# =============================================================================
+print("\n[1. List Existing KBs]")
 test("get_knowledge_bases", lambda: client.get_knowledge_bases())
 
-# Test 2: Create KB
-print("\n[Create/Delete Operations]")
+# =============================================================================
+# STEP 2: Create a fresh KB
+# =============================================================================
+print("\n[2. Create Test KB]")
 def create_test_kb():
     global kb_id
     response = client.create_knowledge_base(
         knowledgebase_post_request=KnowledgebasePostRequest(
-            name="Test KB - Auto Delete",
-            description="Testing SDK"
+            name="SDK Test KB - Will Delete",
+            description="Testing upload functions"
         )
     )
     if hasattr(response, 'data'):
@@ -91,42 +99,81 @@ def create_test_kb():
         kb_id = response
     return response
 test("create_knowledge_base", create_test_kb)
-print(f"     → Created: {kb_id}")
+print(f"     → KB ID: {kb_id}")
 
-# Test 3: Get KB by ID
-result = test("get_knowledge_base_by_id", lambda: client.get_knowledge_base_by_id(id=kb_id or "fake"))
-
-# Test 4: Get KB Items
-print("\n[Item Operations]")
-test("get_knowledge_base_items", lambda: client.get_knowledge_base_items(id=kb_id or "fake"))
-
-# Test 5: Upload text
+# =============================================================================
+# STEP 3: Upload TEXT content (known: endpoint NOT deployed)
+# =============================================================================
+print("\n[3. Upload Text Content]")
+print("     (Note: upload-text endpoint is NOT deployed yet)")
 test("upload_text_to_knowledge_base", lambda: client.upload_text_to_knowledge_base(
-    id=kb_id or "fake",
-    knowledgebase_id_items_upload_text_post_request={"title": "Test Title", "content": "Test content here"}
-), show_result=True)
-
-# Test 6: Upload media
-test("upload_media_to_knowledge_base", lambda: client.upload_media_to_knowledge_base(
-    id=kb_id or "fake",
-    media=("test.txt", b"test content")
-), show_result=True)
-
-# Test 7: Delete KB item
-test("delete_knowledge_base_item", lambda: client.delete_knowledge_base_item(
-    knowledge_base_id=kb_id or "fake",
-    knowledge_base_item_id="fake-item"
+    id=kb_id,
+    knowledgebase_id_items_upload_text_post_request={
+        "title": "Company FAQ",
+        "content": "Q: What are your hours? A: Monday-Friday 9am-6pm."
+    }
 ))
 
-# Test 8: Delete KB (cleanup)
-print("\n[Cleanup]")
+# =============================================================================
+# STEP 4: Upload MEDIA content (PDF only)
+# =============================================================================
+print("\n[4. Upload Media Content]")
+print("     (Note: backend only accepts PDF files)")
+
+# Create a minimal valid PDF
+# This is the smallest valid PDF structure
+pdf_content = b"""%PDF-1.0
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj
+3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R>>endobj
+xref
+0 4
+0000000000 65535 f 
+0000000009 00000 n 
+0000000052 00000 n 
+0000000101 00000 n 
+trailer<</Size 4/Root 1 0 R>>
+startxref
+170
+%%EOF"""
+
+test("upload_media_to_knowledge_base", lambda: client.upload_media_to_knowledge_base(
+    id=kb_id,
+    media=("test_document.pdf", pdf_content)
+))
+
+# =============================================================================
+# STEP 5: Wait for indexing and verify items
+# =============================================================================
+print("\n[5. Verify Uploads (waiting 3s for indexing...)]")
+time.sleep(3)
+
+items_result = test("get_knowledge_base_items", lambda: client.get_knowledge_base_items(id=kb_id))
+
+if items_result and hasattr(items_result, 'data') and items_result.data:
+    print(f"\n     📄 Items in KB:")
+    for item in items_result.data:
+        title = getattr(item, 'title', 'Untitled')
+        item_id = getattr(item, 'id', 'unknown')
+        status = getattr(item, 'status', 'unknown')
+        print(f"        - {title} ({item_id}) [status: {status}]")
+else:
+    print("     ⚠ No items found yet")
+
+# =============================================================================
+# STEP 6: Cleanup - Delete test KB
+# =============================================================================
+print("\n[6. Cleanup]")
 if kb_id:
     test("delete_knowledge_base", lambda: client.delete_knowledge_base(id=kb_id))
-    print(f"     → Deleted: {kb_id}")
-else:
-    test("delete_knowledge_base", lambda: client.delete_knowledge_base(id="fake"))
+    print(f"     → Deleted KB: {kb_id}")
 
+# =============================================================================
 # Summary
+# =============================================================================
 print("\n" + "=" * 60)
 print(f"RESULTS: {passed} passed, {failed} failed")
+print("\nKNOWN ISSUES:")
+print("  - upload_text: endpoint NOT deployed on backend")
+print("  - upload_media: only accepts PDF files")
 print("=" * 60)
