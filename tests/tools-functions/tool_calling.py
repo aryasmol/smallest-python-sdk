@@ -1,10 +1,14 @@
 """
-Test: Tool Calling Basics
+Test: Tool Calling
 Documentation: dev/build/agents/tools-functions/overview.mdx
 
-Demonstrates ToolRegistry, @function_tool decorator, and execution.
+This test file validates the code examples from the Tools documentation.
 Run with: python tests/tools-functions/tool_calling.py
 Then: smallestai agent chat
+
+Code source mapping:
+- Lines 25-107: overview.mdx lines 39-107 "Quick Example"
+- Lines 110-116: Standard AtomsApp setup
 """
 
 import os
@@ -14,24 +18,20 @@ from dotenv import load_dotenv
 # Load .env from project root (works from any directory)
 root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
-from typing import List
+
+# =============================================================================
+# FROM: dev/build/agents/tools-functions/overview.mdx (lines 39-107)
+# SECTION: "Quick Example"
+# =============================================================================
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
-from smallestai.atoms.agent.clients.types import ToolCall
 from smallestai.atoms.agent.tools import ToolRegistry, function_tool
-from smallestai.atoms.agent.server import AtomsApp
-from smallestai.atoms.agent.session import AgentSession
 
 
-class ToolAgent(OutputAgentNode):
-    """Agent demonstrating tool registration and execution."""
-
+class WeatherAgent(OutputAgentNode):
     def __init__(self):
-        super().__init__(name="tool-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
+        super().__init__(name="weather-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         
         # Set up tools
         self.tool_registry = ToolRegistry()
@@ -39,9 +39,9 @@ class ToolAgent(OutputAgentNode):
         
         self.context.add_message({
             "role": "system",
-            "content": "You help users check the weather and do calculations."
+            "content": "You help users check the weather."
         })
-
+    
     @function_tool()
     def get_weather(self, location: str):
         """Get current weather for a location.
@@ -49,24 +49,10 @@ class ToolAgent(OutputAgentNode):
         Args:
             location: City name, e.g. "San Francisco, CA"
         """
-        # Simulated API call
-        return {"temp": 72, "conditions": "Sunny", "location": location}
-
-    @function_tool()
-    def calculate(self, expression: str):
-        """Evaluate a mathematical expression.
-        
-        Args:
-            expression: Math expression like "2 + 2" or "10 * 5"
-        """
-        try:
-            result = eval(expression)
-            return {"expression": expression, "result": result}
-        except Exception as e:
-            return {"expression": expression, "error": str(e)}
-
+        # Your API call here
+        return {"temp": 72, "conditions": "Sunny"}
+    
     async def generate_response(self):
-        """Generate response with tool support."""
         # Call LLM with tools
         response = await self.llm.chat(
             messages=self.context.messages,
@@ -74,7 +60,7 @@ class ToolAgent(OutputAgentNode):
             tools=self.tool_registry.get_schemas()
         )
         
-        tool_calls: List[ToolCall] = []
+        tool_calls = []
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
@@ -83,9 +69,7 @@ class ToolAgent(OutputAgentNode):
         
         # If LLM requested tools, execute them
         if tool_calls:
-            results = await self.tool_registry.execute(
-                tool_calls=tool_calls, parallel=True
-            )
+            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
             
             # Add results to context
             self.context.add_messages([
@@ -97,24 +81,29 @@ class ToolAgent(OutputAgentNode):
                         for tc in tool_calls
                     ]
                 },
-                *[
-                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
-                    for tc, result in zip(tool_calls, results)
-                ]
+                *[{"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                  for tc, result in zip(tool_calls, results)]
             ])
             
-            # Get final response with tool results
-            final = await self.llm.chat(
-                messages=self.context.messages, stream=True
-            )
+            # Get final response
+            final = await self.llm.chat(messages=self.context.messages, stream=True)
             async for chunk in final:
                 if chunk.content:
                     yield chunk.content
 
+# =============================================================================
+# END: overview.mdx Quick Example
+# =============================================================================
+
+
+# Standard AtomsApp setup (not from docs, required to run)
+from smallestai.atoms.agent.server import AtomsApp
+from smallestai.atoms.agent.session import AgentSession
+
 
 async def setup(session: AgentSession):
     """Set up the agent session."""
-    agent = ToolAgent()
+    agent = WeatherAgent()
     session.add_node(agent)
     await session.start()
     await session.wait_until_complete()

@@ -1,10 +1,13 @@
 """
-Test: Built-in Actions (End Call, Transfer)
+Test: Built-in Actions (End Call)
 Documentation: dev/build/agents/tools-functions/built-in-tools.mdx
 
-Demonstrates using SDK events for end_call and transfer.
+This test file validates the code examples from the Built-in Tools documentation.
 Run with: python tests/tools-functions/builtin_actions.py
 Then: smallestai agent chat
+
+Code source mapping:
+- Lines 27-91: built-in-tools.mdx lines 73-144 "Example: Complete Agent"
 """
 
 import os
@@ -14,25 +17,21 @@ from dotenv import load_dotenv
 # Load .env from project root
 root = Path(__file__).resolve().parents[2]
 load_dotenv(root / ".env")
-from typing import List
+
+# =============================================================================
+# FROM: dev/build/agents/tools-functions/built-in-tools.mdx (lines 73-144)
+# SECTION: "Example: Complete Agent"
+# =============================================================================
 from smallestai.atoms.agent.nodes import OutputAgentNode
 from smallestai.atoms.agent.clients.openai import OpenAIClient
-from smallestai.atoms.agent.clients.types import ToolCall
 from smallestai.atoms.agent.tools import ToolRegistry, function_tool
 from smallestai.atoms.agent.events import SDKAgentEndCallEvent
-from smallestai.atoms.agent.server import AtomsApp
-from smallestai.atoms.agent.session import AgentSession
 
 
 class SupportAgent(OutputAgentNode):
-    """Agent with end_call and transfer capabilities."""
-
     def __init__(self):
         super().__init__(name="support-agent")
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
+        self.llm = OpenAIClient(model="gpt-4o-mini")
         
         self.tool_registry = ToolRegistry()
         self.tool_registry.discover(self)
@@ -40,9 +39,9 @@ class SupportAgent(OutputAgentNode):
         self.context.add_message({
             "role": "system",
             "content": "You are a support agent. Help users with their questions. "
-                       "Use end_call when they say goodbye or are done."
+                      "Use end_call when they're done."
         })
-
+    
     @function_tool()
     def get_order_status(self, order_id: str):
         """Look up an order's status.
@@ -50,24 +49,23 @@ class SupportAgent(OutputAgentNode):
         Args:
             order_id: Order ID like "ORD-12345"
         """
-        # Simulated order lookup
-        return {"status": "shipped", "eta": "Tomorrow", "order_id": order_id}
-
+        # Your implementation
+        return {"status": "shipped", "eta": "Tomorrow"}
+    
     @function_tool()
     async def end_call(self):
-        """End the call when the user says goodbye or is done."""
+        """End the call when the user says goodbye."""
         await self.send_event(SDKAgentEndCallEvent())
         return None
-
+    
     async def generate_response(self):
-        """Generate response with tool support."""
         response = await self.llm.chat(
             messages=self.context.messages,
             stream=True,
             tools=self.tool_registry.get_schemas()
         )
         
-        tool_calls: List[ToolCall] = []
+        tool_calls = []
         async for chunk in response:
             if chunk.content:
                 yield chunk.content
@@ -75,9 +73,7 @@ class SupportAgent(OutputAgentNode):
                 tool_calls.extend(chunk.tool_calls)
         
         if tool_calls:
-            results = await self.tool_registry.execute(
-                tool_calls=tool_calls, parallel=True
-            )
+            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
             
             self.context.add_messages([
                 {
@@ -88,18 +84,23 @@ class SupportAgent(OutputAgentNode):
                         for tc in tool_calls
                     ]
                 },
-                *[
-                    {"role": "tool", "tool_call_id": tc.id, "content": str(result)}
-                    for tc, result in zip(tool_calls, results)
-                ]
+                *[{"role": "tool", "tool_call_id": tc.id, "content": str(result)}
+                  for tc, result in zip(tool_calls, results)]
             ])
             
-            final = await self.llm.chat(
-                messages=self.context.messages, stream=True
-            )
+            final = await self.llm.chat(messages=self.context.messages, stream=True)
             async for chunk in final:
                 if chunk.content:
                     yield chunk.content
+
+# =============================================================================
+# END: built-in-tools.mdx Example: Complete Agent
+# =============================================================================
+
+
+# Standard AtomsApp setup (not from docs, required to run)
+from smallestai.atoms.agent.server import AtomsApp
+from smallestai.atoms.agent.session import AgentSession
 
 
 async def setup(session: AgentSession):
