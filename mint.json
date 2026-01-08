@@ -153,10 +153,7 @@
           "group": "Knowledge Base",
           "pages": [
             "dev/build/knowledge-base/overview",
-            "dev/build/knowledge-base/creating",
-            "dev/build/knowledge-base/managing-documents",
-            "dev/build/knowledge-base/using-with-agents",
-            "dev/build/knowledge-base/querying-retrieval",
+            "dev/build/knowledge-base/usage",
             "dev/build/knowledge-base/advanced-troubleshooting"
           ]
         },
@@ -247,8 +244,6 @@
             {
               "group": "15-Minute Recipes",
               "pages": [
-                "dev/cookbooks/quick-recipes/fifteen-minute/multi-language",
-                "dev/cookbooks/quick-recipes/fifteen-minute/crm-integration",
                 "dev/cookbooks/quick-recipes/fifteen-minute/calendar-booking"
               ]
             }
