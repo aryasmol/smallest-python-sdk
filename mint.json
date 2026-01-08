@@ -150,14 +150,6 @@
           ]
         },
         {
-          "group": "Knowledge Base",
-          "pages": [
-            "dev/build/knowledge-base/overview",
-            "dev/build/knowledge-base/usage",
-            "dev/build/knowledge-base/advanced-troubleshooting"
-          ]
-        },
-        {
           "group": "Calling & Campaigns",
           "pages": [
             "dev/build/phone-calling/overview",
