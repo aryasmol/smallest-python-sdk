@@ -1,6 +1,6 @@
 """
 Test: Phone Calling Functions
-Validates working phone calling SDK functions.
+Validates phone calling SDK functions and shows results.
 
 Run: python tests/phone-calling/test_calls.py
 """
@@ -25,35 +25,54 @@ client = AtomsClient()
 passed = 0
 failed = 0
 
-def test(name, func):
+def test(name, func, show_result=True):
     global passed, failed
     try:
         result = func()
         print(f"  ✅ {name}")
+        if show_result and result:
+            if hasattr(result, 'data'):
+                data = result.data
+                if hasattr(data, 'call_id'):
+                    print(f"     → Call ID: {data.call_id}")
+                elif hasattr(data, 'id'):
+                    print(f"     → ID: {data.id}")
+                else:
+                    print(f"     → {data}")
+            else:
+                print(f"     → {result}")
         passed += 1
         return result
     except Exception as e:
         error = str(e)
-        # 400/404 = endpoint works, just validation/not found
-        if "400" in error or ("404" in error and "not found" in error.lower()):
-            print(f"  ✅ {name} (endpoint works)")
+        if "400" in error:
+            print(f"  ✅ {name} (400 = endpoint works, validation expected)")
+            passed += 1
+        elif "404" in error and "not found" in error.lower():
+            print(f"  ✅ {name} (404 = not found, endpoint works)")
             passed += 1
         elif "Cannot" in error:
             print(f"  ❌ {name} - NOT DEPLOYED")
             failed += 1
+        elif "500" in error:
+            print(f"  ⚠ {name} - SERVER ERROR")
+            failed += 1
         else:
-            print(f"  ⚠ {name} - {error[:50]}")
+            print(f"  ⚠ {name} - {error[:60]}")
             failed += 1
         return None
 
 # Tests
 print("\n[Outbound Calls]")
 test("start_outbound_call", lambda: client.start_outbound_call(
-    conversation_outbound_post_request={"agentId": "test", "phoneNumber": "+10000000000"}
+    conversation_outbound_post_request={
+        "agentId": "test-agent-id",
+        "phoneNumber": "+10000000000"
+    }
 ))
 
 print("\n[Call Logs]")
-test("get_conversation_logs", lambda: client.get_conversation_logs(id="test"))
+test("get_conversation_logs", lambda: client.get_conversation_logs(id="test-call-id"))
 
 # Summary
 print("\n" + "=" * 60)

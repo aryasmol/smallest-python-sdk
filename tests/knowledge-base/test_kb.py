@@ -1,6 +1,6 @@
 """
 Test: Knowledge Base Functions
-Validates all KB SDK functions.
+Validates all KB SDK functions and shows results.
 
 Run: python tests/knowledge-base/test_kb.py
 """
@@ -27,17 +27,38 @@ passed = 0
 failed = 0
 kb_id = None
 
-def test(name, func):
+def test(name, func, show_result=True):
     global passed, failed
     try:
         result = func()
         print(f"  ✅ {name}")
+        if show_result and result:
+            # Pretty print the result
+            if hasattr(result, 'data'):
+                data = result.data
+                if isinstance(data, list):
+                    print(f"     → {len(data)} items")
+                    for item in data[:3]:
+                        if hasattr(item, 'name'):
+                            print(f"        - {item.name} ({item.id})")
+                        elif hasattr(item, 'title'):
+                            print(f"        - {item.title} ({item.id})")
+                else:
+                    if hasattr(data, 'name'):
+                        print(f"     → {data.name} ({data.id})")
+                    else:
+                        print(f"     → {data}")
+            else:
+                print(f"     → {result}")
         passed += 1
         return result
     except Exception as e:
         error = str(e)
-        if "400" in error or ("404" in error and "not found" in error.lower()):
-            print(f"  ✅ {name} (endpoint works)")
+        if "400" in error:
+            print(f"  ✅ {name} (400 = endpoint works, validation expected)")
+            passed += 1
+        elif "404" in error and "not found" in error.lower():
+            print(f"  ✅ {name} (404 = resource not found, endpoint works)")
             passed += 1
         elif "Cannot" in error:
             print(f"  ❌ {name} - NOT DEPLOYED")
@@ -46,7 +67,7 @@ def test(name, func):
             print(f"  ⚠ {name} - SERVER ERROR")
             failed += 1
         else:
-            print(f"  ⚠ {name} - {error[:40]}")
+            print(f"  ⚠ {name} - {error[:60]}")
             failed += 1
         return None
 
@@ -61,7 +82,7 @@ def create_test_kb():
     response = client.create_knowledge_base(
         knowledgebase_post_request=KnowledgebasePostRequest(
             name="Test KB - Auto Delete",
-            description="Testing"
+            description="Testing SDK"
         )
     )
     if hasattr(response, 'data'):
@@ -70,27 +91,28 @@ def create_test_kb():
         kb_id = response
     return response
 test("create_knowledge_base", create_test_kb)
+print(f"     → Created: {kb_id}")
 
 # Test 3: Get KB by ID
-test("get_knowledge_base_by_id", lambda: client.get_knowledge_base_by_id(id=kb_id or "fake"))
+result = test("get_knowledge_base_by_id", lambda: client.get_knowledge_base_by_id(id=kb_id or "fake"))
 
 # Test 4: Get KB Items
 print("\n[Item Operations]")
 test("get_knowledge_base_items", lambda: client.get_knowledge_base_items(id=kb_id or "fake"))
 
-# Test 5: Upload text (known 404)
+# Test 5: Upload text
 test("upload_text_to_knowledge_base", lambda: client.upload_text_to_knowledge_base(
     id=kb_id or "fake",
-    knowledgebase_id_items_upload_text_post_request={"title": "Test", "content": "Test"}
-))
+    knowledgebase_id_items_upload_text_post_request={"title": "Test Title", "content": "Test content here"}
+), show_result=True)
 
 # Test 6: Upload media
 test("upload_media_to_knowledge_base", lambda: client.upload_media_to_knowledge_base(
     id=kb_id or "fake",
-    media=("test.txt", b"test")
-))
+    media=("test.txt", b"test content")
+), show_result=True)
 
-# Test 7: Delete KB item (known 500)
+# Test 7: Delete KB item
 test("delete_knowledge_base_item", lambda: client.delete_knowledge_base_item(
     knowledge_base_id=kb_id or "fake",
     knowledge_base_item_id="fake-item"
@@ -100,6 +122,7 @@ test("delete_knowledge_base_item", lambda: client.delete_knowledge_base_item(
 print("\n[Cleanup]")
 if kb_id:
     test("delete_knowledge_base", lambda: client.delete_knowledge_base(id=kb_id))
+    print(f"     → Deleted: {kb_id}")
 else:
     test("delete_knowledge_base", lambda: client.delete_knowledge_base(id="fake"))
 
