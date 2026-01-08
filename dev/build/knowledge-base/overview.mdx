@@ -4,9 +4,18 @@ sidebarTitle: "Overview"
 description: "Give your agent access to your company's knowledge."
 ---
 
-Knowledge Base lets your voice agent answer questions using your own data — FAQs, product info, policies, documentation. When a user asks something, the platform automatically retrieves relevant content and includes it in the LLM context.
+Your voice agent is only as smart as the information it has. **Knowledge Base** gives your agent instant access to your company's FAQs, product details, policies, and any other information it needs to help customers.
 
-## How It Works
+## The Problem
+
+Without a Knowledge Base, your agent either:
+- Makes things up (hallucination)
+- Says "I don't know" and frustrates users
+- Gives generic answers that don't match your business
+
+## The Solution
+
+Upload your content → Agent retrieves it automatically → Accurate answers every time.
 
 ```
 User: "What's your return policy?"
@@ -18,29 +27,26 @@ User: "What's your return policy?"
 └─────────────────────────────────────────────┘
          │
          ▼
-┌─────────────────────────────────────────────┐
-│  LLM receives retrieved content + question  │
-│  Generates accurate answer from YOUR data   │
-└─────────────────────────────────────────────┘
-         │
-         ▼
-Agent: "You can return items within 30 days of purchase..."
+Agent: "You can return items within 30 days of purchase.
+        Just bring your receipt and we'll process your
+        refund in 5-7 business days."
 ```
 
-**You don't write retrieval code.** The platform handles:
-- Embedding your content
-- Semantic search on user queries  
-- Injecting relevant context into the LLM
+**You don't write any retrieval code.** The platform handles:
+- Semantic search (understands meaning, not just keywords)
+- Automatic context injection into the LLM
+- Returning the most relevant content for each question
 
-## Use Cases
+## What Can You Put in It?
 
-| Type | Examples |
-|------|----------|
-| **FAQs** | Common questions, troubleshooting steps |
+| Content Type | Examples |
+|--------------|----------|
+| **FAQs** | Common questions and their answers |
 | **Product Info** | Features, specs, pricing, availability |
-| **Policies** | Returns, shipping, terms of service |
-| **Documentation** | User guides, API docs, how-tos |
+| **Policies** | Returns, shipping, warranties, terms |
+| **Procedures** | How to reset password, track orders, cancel subscription |
 | **Company Info** | Hours, locations, contact details |
+| **Documentation** | User guides, manuals, how-tos |
 
 ## Quick Example
 
@@ -49,7 +55,7 @@ from smallestai.atoms import AtomsClient
 
 client = AtomsClient()
 
-# Get agent's knowledge base
+# Get your agent's knowledge base
 agent = client.get_agent_by_id(id="agent-123").data
 kb_id = agent.global_knowledge_base_id
 
@@ -64,12 +70,15 @@ client.upload_text_to_knowledge_base(
 )
 ```
 
-Now when users ask about returns, your agent knows the answer.
+That's it. Now when users ask about returns, your agent gives the right answer.
 
 ## What's Next
 
-| Page | What You'll Learn |
-|------|-------------------|
-| [Creating Knowledge Bases](/dev/build/knowledge-base/creating) | Create, list, and manage knowledge bases |
-| [Managing Documents](/dev/build/knowledge-base/managing-documents) | Upload text and media content |
-| [Using with Agents](/dev/build/knowledge-base/using-with-agents) | Connect KB to your agents |
+<CardGroup cols={2}>
+  <Card title="Usage Guide" icon="book" href="/dev/build/knowledge-base/usage">
+    Create knowledge bases, upload content, and connect to agents.
+  </Card>
+  <Card title="Best Practices" icon="lightbulb" href="/dev/build/knowledge-base/advanced-troubleshooting">
+    Optimize content for better retrieval and troubleshoot issues.
+  </Card>
+</CardGroup>
