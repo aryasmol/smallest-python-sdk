@@ -35,8 +35,8 @@ from smallestai.atoms.agent.nodes import Node
 class RouterNode(Node):
     async def process_event(self, event):
         # Deterministic logic
-         if "sales" in event.content:
-             # Broadcast to children (routing logic handles filtering)
+        if "sales" in event.content:
+            # Broadcast to children (routing logic handles filtering)
             await self.send_event(event)
         else:
             await self.send_event(event)
