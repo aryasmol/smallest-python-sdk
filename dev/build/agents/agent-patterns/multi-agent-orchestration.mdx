@@ -68,6 +68,9 @@ class RouterNode(Node):
 class SalesAgent(OutputAgentNode):
     """Handles sales inquiries."""
     
+    def __init__(self):
+        super().__init__(name="sales-agent")
+    
     async def process_event(self, event):
         if event.metadata.get("route") == "sales":
             await super().process_event(event)
@@ -77,6 +80,9 @@ class SalesAgent(OutputAgentNode):
 
 class SupportAgent(OutputAgentNode):
     """Handles support requests."""
+    
+    def __init__(self):
+        super().__init__(name="support-agent")
     
     async def process_event(self, event):
         if event.metadata.get("route") == "support":
