@@ -4,17 +4,45 @@ sidebarTitle: "Overview"
 description: "The brain of your voice application."
 ---
 
-An **Agent** (`OutputAgentNode`) is the central class that manages the conversation. It handles the real-time loop: **listen** to user speech, **think** with an LLM, and **respond** with streamed audio.
+An **Agent** is the core component that powers conversational AI in the Atoms SDK. It's the "brain" that listens to what users say, thinks about how to respond, and speaks back—all in real-time.
 
-## What Agents Do
+## What is an Agent?
 
-| Capability | Description |
-|------------|-------------|
-| **Process Speech** | Receive transcribed user speech in real-time |
-| **Generate Responses** | Stream LLM output as the agent "thinks" |
-| **Call Tools** | Execute functions (APIs, databases, calculations) |
-| **Manage Context** | Maintain conversation history across turns |
-| **Control Flow** | End calls, transfer to humans, route between agents |
+In Atoms, an agent is implemented as an `OutputAgentNode`—a specialized node that handles the complete conversation loop:
+
+1. **Listen** — Receives transcribed speech from the user
+2. **Think** — Processes the input with an LLM to generate a response
+3. **Speak** — Streams the response as audio back to the user
+
+This happens continuously, creating a natural back-and-forth conversation just like talking to a human.
+
+## Why Use Atoms Agents?
+
+<AccordionGroup>
+  <Accordion title="Real-Time Streaming">
+    Responses start playing while the LLM is still generating. No waiting for complete responses—conversation feels instant and natural.
+  </Accordion>
+  
+  <Accordion title="Automatic Interruption Handling">
+    When users speak mid-response, the agent stops talking and listens. No awkward overlapping speech or missed input.
+  </Accordion>
+  
+  <Accordion title="Built-In Context Management">
+    Conversation history is maintained automatically. Your agent remembers what was said earlier in the call.
+  </Accordion>
+  
+  <Accordion title="Tool Calling">
+    Agents can execute functions mid-conversation—check databases, call APIs, book appointments—without breaking the flow.
+  </Accordion>
+  
+  <Accordion title="Multi-Provider LLM Support">
+    Use OpenAI, Anthropic, or bring your own model. Switch providers without changing your agent code.
+  </Accordion>
+  
+  <Accordion title="Production Ready">
+    Deploy to Smallest AI's managed infrastructure with one command. Handle thousands of concurrent calls.
+  </Accordion>
+</AccordionGroup>
 
 ## Quick Example
 
@@ -39,63 +67,19 @@ class SupportAgent(OutputAgentNode):
                 yield chunk.content
 ```
 
-## Key Features
+## What's Next
 
-<AccordionGroup>
-  <Accordion title="LLM Integration">
-    Connect to OpenAI, Anthropic, or bring your own model. The SDK handles streaming and context management.
-  </Accordion>
-  
-  <Accordion title="Tool Calling">
-    Define functions with `@function_tool()` and the agent can invoke them mid-conversation to fetch data or take actions.
-  </Accordion>
-  
-  <Accordion title="State Management">
-    Use `self.context` to maintain conversation history and session variables across turns.
-  </Accordion>
-  
-  <Accordion title="Call Control">
-    End calls with `SDKAgentEndCallEvent` or transfer to humans with `SDKAgentTransferConversationEvent`.
-  </Accordion>
-</AccordionGroup>
-
----
-
-## Build Your Agent
-
-<CardGroup cols={3}>
-  <Card title="LLM Config" icon="brain" href="/dev/build/agents/agent-configuration/overview">
-    Prompts, models, and BYOM.
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="sliders" href="/dev/build/agents/agent-configuration/overview">
+    Set up prompts, LLM settings, and voice configuration.
   </Card>
-  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools-functions/overview">
-    Add actions using tool calling.
+  <Card title="Tools & Functions" icon="wrench" href="/dev/build/agents/tools-functions/overview">
+    Give your agent the ability to take actions and fetch data.
   </Card>
-  <Card title="Operations" icon="chart-line" href="/dev/build/agents/debugging-testing/overview">
-    Test, log, and optimize.
+  <Card title="Agent Patterns" icon="diagram-project" href="/dev/build/agents/agent-patterns/overview">
+    Streaming, state management, multi-agent orchestration.
+  </Card>
+  <Card title="Testing & Debugging" icon="bug" href="/dev/build/agents/debugging-testing/overview">
+    Test locally and debug common issues.
   </Card>
 </CardGroup>
-
----
-
-### Configure
-
-- [System Prompts](/dev/build/agents/agent-configuration/prompts)
-- [LLM Settings](/dev/build/agents/agent-configuration/llm-settings)
-- [Bring Your Own Model](/dev/build/agents/agent-configuration/byom)
-
-### Deploy
-
-- [Tools & Functions](/dev/build/agents/tools-functions/overview)
-- [Built-in Tools](/dev/build/agents/tools-functions/built-in-tools)
-- [Tool Context](/dev/build/agents/tools-functions/tool-context)
-
-### Monitor
-
-- [Local Testing](/dev/build/agents/debugging-testing/local-testing)
-- [Logging](/dev/build/agents/debugging-testing/logging-observability)
-- [Common Issues](/dev/build/agents/debugging-testing/common-issues)
-
----
-
-<Note>
-</Note>
