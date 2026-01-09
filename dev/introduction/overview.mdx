@@ -3,10 +3,36 @@ title: "What is Atoms SDK?"
 description: "Build real-time voice AI agents in Python."
 ---
 
-The Atoms SDK is the Python framework for building voice agents on the [Smallest platform](https://smallest.ai). It handles streaming audio, conversation state, and tool coordination so you can focus on your agent's logic.
+The Atoms SDK is the Python framework for building voice agents on the [Smallest AI platform](https://smallest.ai). It handles streaming audio, conversation state, and tool coordination so you can focus on your agent's logic.
 
-<Card title="Quick Start" icon="bolt" href="/dev/introduction/quickstart">
-  Build your first agent in 5 minutes.
+## What You Can Build
+
+| Feature | Description |
+|---------|-------------|
+| **Voice Agents** | Real-time conversational AI with natural speech |
+| **Tool Calling** | Connect agents to APIs, databases, and external services |
+| **Phone Integration** | Make and receive calls via the platform |
+| **Multi-Agent Systems** | Orchestrate multiple agents for complex workflows |
+
+## Quick Start
+
+```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+class MyAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="my-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
+
+    async def generate_response(self):
+        async for chunk in await self.llm.chat(self.context.messages, stream=True):
+            if chunk.content:
+                yield chunk.content
+```
+
+<Card title="Full Tutorial" icon="bolt" href="/dev/introduction/quickstart">
+  Step-by-step guide to running your first agent.
 </Card>
 
 ---
@@ -48,13 +74,16 @@ The Atoms SDK is the Python framework for building voice agents on the [Smallest
   <Card title="Voice" icon="microphone" href="/dev/build/voice-speech/voice-models/available-voices">
     TTS/STT.
   </Card>
-  <Card title="Knowledge Base" icon="database" href="/dev/build/knowledge-base/creating">
-    Document retrieval.
-  </Card>
-  <Card title="Phone" icon="phone" href="/dev/build/phone-calling/phone-numbers/buying-numbers">
-    Telephony.
+  <Card title="Phone" icon="phone" href="/dev/build/phone-calling/overview">
+    Outbound calls.
   </Card>
   <Card title="Integrations" icon="plug" href="/dev/integrations/webhooks/setup">
     Webhooks, CRM.
   </Card>
 </CardGroup>
+
+---
+
+<Note>
+**Was this page helpful?** [Yes](#) · [No](#)
+</Note>

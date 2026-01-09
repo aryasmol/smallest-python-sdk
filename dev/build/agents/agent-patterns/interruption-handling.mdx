@@ -25,7 +25,7 @@ class MyAgent(OutputAgentNode):
 
 ## Disabling Interruptions
 
-For critical information, disable interruption handling:
+For critical information that users must hear completely, disable interruption handling:
 
 ```python
 class PaymentAgent(OutputAgentNode):
@@ -36,11 +36,19 @@ class PaymentAgent(OutputAgentNode):
         )
 ```
 
-Use this for:
-- Payment confirmations
-- Legal disclaimers
-- Safety information
-- Short responses that complete quickly
+### When to Use `is_interruptible=False`
+
+| Use Case | Reason |
+|----------|--------|
+| **Payment confirmations** | User must hear the full amount and confirmation number |
+| **Legal disclaimers** | Regulatory requirement to deliver complete information |
+| **Safety information** | Critical instructions must not be cut off |
+| **One-time codes** | OTPs and verification codes must be heard fully |
+| **Short responses** | Responses under 2 seconds don't benefit from interruption |
+
+<Tip>
+Default to `is_interruptible=True` for natural conversation. Only disable for critical moments where incomplete information could cause problems.
+</Tip>
 
 ## Custom Interrupt Handling
 
@@ -234,3 +242,9 @@ class ToolAgent(OutputAgentNode):
     Coordinate multiple specialized agents.
   </Card>
 </CardGroup>
+
+---
+
+<Note>
+**Was this page helpful?** [Yes](#) · [No](#)
+</Note>

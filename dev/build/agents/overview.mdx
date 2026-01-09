@@ -6,21 +6,76 @@ description: "The brain of your voice application."
 
 An **Agent** (`OutputAgentNode`) is the central class that manages the conversation. It handles the real-time loop: **listen** to user speech, **think** with an LLM, and **respond** with streamed audio.
 
+## What Agents Do
+
+| Capability | Description |
+|------------|-------------|
+| **Process Speech** | Receive transcribed user speech in real-time |
+| **Generate Responses** | Stream LLM output as the agent "thinks" |
+| **Call Tools** | Execute functions (APIs, databases, calculations) |
+| **Manage Context** | Maintain conversation history across turns |
+| **Control Flow** | End calls, transfer to humans, route between agents |
+
+## Quick Example
+
+```python
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+class SupportAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="support-agent")
+        self.llm = OpenAIClient(model="gpt-4o-mini")
+        
+        # Set the agent's personality
+        self.context.add_message(
+            "system",
+            "You are a helpful customer support agent. Be concise and friendly."
+        )
+
+    async def generate_response(self):
+        async for chunk in await self.llm.chat(self.context.messages, stream=True):
+            if chunk.content:
+                yield chunk.content
+```
+
+## Key Features
+
+<AccordionGroup>
+  <Accordion title="LLM Integration">
+    Connect to OpenAI, Anthropic, or bring your own model. The SDK handles streaming and context management.
+  </Accordion>
+  
+  <Accordion title="Tool Calling">
+    Define functions with `@function_tool()` and the agent can invoke them mid-conversation to fetch data or take actions.
+  </Accordion>
+  
+  <Accordion title="State Management">
+    Use `self.context` to maintain conversation history and session variables across turns.
+  </Accordion>
+  
+  <Accordion title="Call Control">
+    End calls with `SDKAgentEndCallEvent` or transfer to humans with `SDKAgentTransferConversationEvent`.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Build Your Agent
+
 <CardGroup cols={3}>
-  <Card title="LLM" icon="brain" href="/dev/build/agents/agent-configuration/overview">
+  <Card title="LLM Config" icon="brain" href="/dev/build/agents/agent-configuration/overview">
     Prompts, models, and BYOM.
   </Card>
-  <Card title="Deploy" icon="rocket" href="/dev/build/agents/tools-functions/overview">
-    Add tools and connect to services.
+  <Card title="Tools" icon="wrench" href="/dev/build/agents/tools-functions/overview">
+    Add actions using tool calling.
   </Card>
-  <Card title="Monitor" icon="chart-line" href="/dev/build/agents/debugging-testing/overview">
+  <Card title="Operations" icon="chart-line" href="/dev/build/agents/debugging-testing/overview">
     Test, log, and optimize.
   </Card>
 </CardGroup>
 
 ---
-
-## Capabilities
 
 ### Configure
 
@@ -39,3 +94,9 @@ An **Agent** (`OutputAgentNode`) is the central class that manages the conversat
 - [Local Testing](/dev/build/agents/debugging-testing/local-testing)
 - [Logging](/dev/build/agents/debugging-testing/logging-observability)
 - [Common Issues](/dev/build/agents/debugging-testing/common-issues)
+
+---
+
+<Note>
+**Was this page helpful?** [Yes](#) · [No](#)
+</Note>

@@ -1,10 +1,56 @@
 ---
 title: "Bring Your Own Model"
-sidebarTitle: "Bring Your Own Model"
-description: "Run models on your own infrastructure."
+sidebarTitle: "BYOM"
+description: "Run Atoms agents with your own models."
 ---
 
 For privacy, cost control, or specialized models, you can run LLMs locally or on your own servers. The `OpenAIClient` works with any endpoint that implements the OpenAI chat completions API.
+
+## Complete Example
+
+Here's a full agent using a local Ollama model:
+
+```python
+import os
+from smallestai.atoms.agent.nodes import OutputAgentNode
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+from smallestai.atoms.agent.server import AtomsApp
+from smallestai.atoms.agent.session import AgentSession
+
+class LocalAgent(OutputAgentNode):
+    def __init__(self):
+        super().__init__(name="local-agent")
+        
+        # Connect to your local model
+        self.llm = OpenAIClient(
+            model="llama3",
+            base_url="http://localhost:11434/v1",
+            api_key="ollama"  # Not required for Ollama
+        )
+        
+        self.context.add_message(
+            "system",
+            "You are a helpful assistant running on local hardware."
+        )
+
+    async def generate_response(self):
+        response = await self.llm.chat(
+            messages=self.context.messages,
+            stream=True
+        )
+        async for chunk in response:
+            if chunk.content:
+                yield chunk.content
+
+async def on_start(session: AgentSession):
+    session.add_node(LocalAgent())
+    await session.start()
+    await session.wait_until_complete()
+
+if __name__ == "__main__":
+    app = AtomsApp(setup_handler=on_start)
+    app.run()
+```
 
 ## Requirements
 
@@ -18,13 +64,12 @@ Your model server must implement the [OpenAI Chat Completions API](https://platf
 
 ## Custom Endpoints
 
-Here's the pattern for connecting to any custom model server:
+Connect to any custom model server:
 
 ```python
-import os
 from smallestai.atoms.agent.clients.openai import OpenAIClient
 
-self.llm = OpenAIClient(
+llm = OpenAIClient(
     model="your-model-name",
     base_url="https://your-server.example.com/v1",
     api_key=os.getenv("YOUR_API_KEY")
@@ -51,7 +96,9 @@ ollama serve
 ### Usage
 
 ```python
-self.llm = OpenAIClient(
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+llm = OpenAIClient(
     model="llama3",
     base_url="http://localhost:11434/v1",
     api_key="ollama"  # Doesn't require a real key
@@ -75,7 +122,9 @@ python -m vllm.entrypoints.openai.api_server \
 ### Usage
 
 ```python
-self.llm = OpenAIClient(
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+llm = OpenAIClient(
     model="meta-llama/Llama-3-8B-Instruct",
     base_url="http://localhost:8000/v1",
     api_key="vllm"
@@ -91,7 +140,9 @@ self.llm = OpenAIClient(
 3. Start the local server (Settings → Local Server)
 
 ```python
-self.llm = OpenAIClient(
+from smallestai.atoms.agent.clients.openai import OpenAIClient
+
+llm = OpenAIClient(
     model="local-model",
     base_url="http://localhost:1234/v1",
     api_key="lmstudio"
@@ -109,8 +160,6 @@ self.llm = OpenAIClient(
 
 ---
 
-## Tips
-
 <AccordionGroup>
   <Accordion title="Use local for dev, cloud for prod">
     Ollama is great for development. For production, consider vLLM or a cloud provider for reliability.
@@ -122,3 +171,9 @@ self.llm = OpenAIClient(
     Not all local models support function calling. Test your tools or use a model known to support them.
   </Accordion>
 </AccordionGroup>
+
+---
+
+<Note>
+**Was this page helpful?** [Yes](#) · [No](#)
+</Note>
