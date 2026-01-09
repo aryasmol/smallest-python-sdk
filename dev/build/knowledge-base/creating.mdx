@@ -65,31 +65,6 @@ Deleting a KB removes all its content permanently. This cannot be undone.
 client.delete_knowledge_base(id="kb-123")
 ```
 
-## Agent's Global Knowledge Base
-
-Every agent has a `global_knowledge_base_id` that is automatically created. This is the default KB the agent uses for retrieval.
-
-```python
-# Get agent's default KB
-agent = client.get_agent_by_id(id="agent-123").data
-default_kb = agent.global_knowledge_base_id
-
-print(f"Agent's KB: {default_kb}")
-```
-
-You can upload content to this KB directly without creating a new one:
-
-```python
-# Upload to agent's default KB
-client.upload_text_to_knowledge_base(
-    id=agent.global_knowledge_base_id,
-    knowledgebase_id_items_upload_text_post_request={
-        "title": "Business Hours",
-        "content": "We are open Monday-Friday 9am-6pm EST."
-    }
-)
-```
-
 ## Multiple Knowledge Bases
 
 <AccordionGroup>
@@ -100,13 +75,17 @@ client.upload_text_to_knowledge_base(
   </Accordion>
 </AccordionGroup>
 
-## Best Practices
-
-<CardGroup cols={2}>
-  <Card title="Use descriptive names" icon="tag">
+<AccordionGroup>
+  <Accordion title="Use descriptive names">
     Name KBs clearly: Product Support, Sales FAQ, Legal Policies
-  </Card>
-  <Card title="Add descriptions" icon="align-left">
+  </Accordion>
+  <Accordion title="Add descriptions">
     Descriptions help you remember what each KB contains months later.
-  </Card>
-</CardGroup>
+  </Accordion>
+</AccordionGroup>
+
+---
+
+<Note>
+**Was this page helpful?** [Yes](#) · [No](#)
+</Note>
