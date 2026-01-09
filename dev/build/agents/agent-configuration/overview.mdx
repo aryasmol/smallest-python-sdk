@@ -1,61 +1,44 @@
 ---
-title: "LLM"
+title: "Configuration"
 sidebarTitle: "Overview"
 description: "Setting up the brain of your agent."
 ---
 
-The **LLM** (Large Language Model) is the brain of your agent. It takes in conversation context—prompts, user messages, and tool results—and generates intelligent responses.
+**Configuration** is how you define your agent's behavior—which LLM it uses, how it responds, and what voice it speaks with. Get this right and your agent feels natural. Get it wrong and users will notice.
 
-The Atoms SDK provides a unified client that works with any OpenAI-compatible API. You can swap providers by changing a URL, without modifying your agent logic.
+## What is Configuration?
 
-## Getting Started
+Every agent needs three things configured:
 
-Here's the minimal setup to connect your agent to an LLM:
+1. **LLM Settings** — Which model to use, temperature, streaming behavior
+2. **Prompts** — System instructions that define personality and constraints
+3. **Voice** — Speed, tone, and which TTS model to use
 
-```python
-import os
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.clients.openai import OpenAIClient
+The SDK provides sensible defaults, so you can start simple and tune later.
 
-class MyAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(name="my_agent")
-        
-        # Initialize the LLM client
-        self.llm = OpenAIClient(
-            model="gpt-4o-mini",
-            temperature=0.7,
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
-        
-        # Set the initial prompt
-        self.context.add_message({
-            "role": "system",
-            "content": "You are a helpful assistant."
-        })
-    
-    async def generate_response(self):
-        # Call the LLM with streaming enabled
-        response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True
-        )
-        
-        # Yield chunks as they arrive (required for low-latency voice)
-        async for chunk in response:
-            if chunk.content:
-                yield chunk.content
-```
+## Key Settings
 
-The key components:
-- **`OpenAIClient`**: Handles API communication with your LLM provider
-- **`self.context`**: Stores all messages (prompts, user input, assistant responses, tool results)
-- **`stream=True`**: Sends text to TTS as it's generated—essential for voice agents
+| Setting | What It Controls |
+|---------|------------------|
+| **Model** | GPT-4o, Claude, Llama, or your own |
+| **Temperature** | 0.0 = deterministic, 1.0 = creative |
+| **Streaming** | Essential for real-time voice (always use `stream=True`) |
+| **System Prompt** | The personality, rules, and context |
+| **Voice ID** | Which synthesized voice to use |
 
 ## What's Next
 
-| Page | What You'll Learn |
-|------|-------------------|
-| [LLM Settings](/dev/build/agents/agent-configuration/llm-settings) | Model selection, temperature, streaming, using other providers |
-| [Prompts](/dev/build/agents/agent-configuration/prompts) | Crafting effective prompts that define your agent's behavior |
-| [Bring Your Own Model](/dev/build/agents/agent-configuration/byom) | Running local models with Ollama, vLLM, or custom servers |
+<CardGroup cols={2}>
+  <Card title="Prompts" icon="message" href="/dev/build/agents/agent-configuration/prompts">
+    Craft effective system prompts that define behavior.
+  </Card>
+  <Card title="LLM Settings" icon="brain" href="/dev/build/agents/agent-configuration/llm-settings">
+    Model selection, temperature, and provider configuration.
+  </Card>
+  <Card title="Voice Settings" icon="microphone" href="/dev/build/agents/agent-configuration/voice-settings">
+    Configure TTS voice, speed, and prosody.
+  </Card>
+  <Card title="Bring Your Own Model" icon="server" href="/dev/build/agents/agent-configuration/byom">
+    Run local models with Ollama, vLLM, or custom servers.
+  </Card>
+</CardGroup>

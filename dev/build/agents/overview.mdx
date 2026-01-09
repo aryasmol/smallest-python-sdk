@@ -16,56 +16,16 @@ In Atoms, an agent is implemented as an `OutputAgentNode`—a specialized node t
 
 This happens continuously, creating a natural back-and-forth conversation just like talking to a human.
 
-## Why Use Atoms Agents?
+## Why Atoms Agents?
 
-<AccordionGroup>
-  <Accordion title="Real-Time Streaming">
-    Responses start playing while the LLM is still generating. No waiting for complete responses—conversation feels instant and natural.
-  </Accordion>
-  
-  <Accordion title="Automatic Interruption Handling">
-    When users speak mid-response, the agent stops talking and listens. No awkward overlapping speech or missed input.
-  </Accordion>
-  
-  <Accordion title="Built-In Context Management">
-    Conversation history is maintained automatically. Your agent remembers what was said earlier in the call.
-  </Accordion>
-  
-  <Accordion title="Tool Calling">
-    Agents can execute functions mid-conversation—check databases, call APIs, book appointments—without breaking the flow.
-  </Accordion>
-  
-  <Accordion title="Multi-Provider LLM Support">
-    Use OpenAI, Anthropic, or bring your own model. Switch providers without changing your agent code.
-  </Accordion>
-  
-  <Accordion title="Production Ready">
-    Deploy to Smallest AI's managed infrastructure with one command. Handle thousands of concurrent calls.
-  </Accordion>
-</AccordionGroup>
-
-## Quick Example
-
-```python
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.clients.openai import OpenAIClient
-
-class SupportAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(name="support-agent")
-        self.llm = OpenAIClient(model="gpt-4o-mini")
-        
-        # Set the agent's personality
-        self.context.add_message(
-            "system",
-            "You are a helpful customer support agent. Be concise and friendly."
-        )
-
-    async def generate_response(self):
-        async for chunk in await self.llm.chat(self.context.messages, stream=True):
-            if chunk.content:
-                yield chunk.content
-```
+| Feature | Description |
+|---------|-------------|
+| **Real-Time Streaming** | Responses start playing while the LLM is still generating. No waiting—conversation feels instant. |
+| **Interruption Handling** | When users speak mid-response, the agent stops and listens. No overlapping speech. |
+| **Context Management** | Conversation history maintained automatically. Your agent remembers everything. |
+| **Tool Calling** | Execute functions mid-conversation—check databases, call APIs, book appointments. |
+| **Multi-Provider LLM** | Use OpenAI, Anthropic, or bring your own model. Switch without code changes. |
+| **Production Ready** | Deploy with one command. Handle thousands of concurrent calls. |
 
 ## What's Next
 

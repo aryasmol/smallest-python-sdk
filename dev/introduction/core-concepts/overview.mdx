@@ -4,7 +4,19 @@ sidebarTitle: "Overview"
 description: "The fundamental building blocks of the Atoms SDK."
 ---
 
-The Atoms SDK is built on four core components that work together to power real-time voice agents. Understanding these concepts will help you build more sophisticated applications.
+The Atoms SDK is built around a **graph-based architecture** where information flows between processing units. This design makes it easy to build everything from simple chatbots to complex multi-agent systems.
+
+## How It Works
+
+Every voice conversation in Atoms follows this pattern:
+
+1. **Audio comes in** — The user speaks into their phone or browser
+2. **Events flow through nodes** — Speech is transcribed, processed, and responses generated
+3. **Audio goes out** — The agent's response is synthesized and played back
+
+The system manages all the complexity of real-time streaming, interruptions, and state management. You just focus on the logic.
+
+## The Four Building Blocks
 
 <CardGroup cols={2}>
   <Card title="Nodes" icon="circle-nodes" href="/dev/introduction/core-concepts/nodes">

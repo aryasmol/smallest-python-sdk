@@ -1,26 +1,39 @@
 ---
-title: "Operations"
+title: "Testing & Debugging"
 sidebarTitle: "Overview"
 description: "Testing, debugging, and optimizing your agent."
 ---
 
-Taking an agent from prototype to production requires visibility—knowing what the agent heard, why it responded, and how fast.
+**Testing and debugging** is how you ensure your agent works correctly before deploying to production. The SDK provides tools for local testing, logging, and diagnosing common issues.
 
----
+## Why It Matters
 
-## Sections
+Voice agents are harder to debug than web apps—you can't just refresh the page. Problems with latency, interruption handling, or tool execution only surface during real conversations.
+
+The SDK gives you visibility into what's happening at every step.
+
+## Key Capabilities
+
+| Capability | Description |
+|------------|-------------|
+| **Local Testing** | Run agents on your machine with the CLI chat interface |
+| **Logging** | Trace events, LLM calls, and tool executions |
+| **Error Handling** | Graceful recovery from failures mid-conversation |
+| **Performance** | Monitor latency and optimize response times |
+
+## What's Next
 
 <CardGroup cols={2}>
   <Card title="Local Testing" icon="laptop-code" href="/dev/build/agents/debugging-testing/local-testing">
-    Run agents on your machine.
+    Run and test agents on your machine.
   </Card>
   <Card title="Logging" icon="scroll" href="/dev/build/agents/debugging-testing/logging-observability">
-    Tracing execution flow.
+    Trace execution flow and debug issues.
   </Card>
   <Card title="Common Issues" icon="bug" href="/dev/build/agents/debugging-testing/common-issues">
-    Troubleshooting FAQ.
+    Troubleshooting FAQ and fixes.
   </Card>
   <Card title="Rate Limits" icon="gauge" href="/dev/build/agents/debugging-testing/rate-limits">
-    Platform constraints.
+    Platform and provider constraints.
   </Card>
 </CardGroup>

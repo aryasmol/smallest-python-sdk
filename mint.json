@@ -52,7 +52,6 @@
         {
           "group": "SDK",
           "pages": [
-            "dev/introduction/python-sdk",
             "dev/introduction/core-concepts/overview",
             "dev/introduction/core-concepts/nodes",
             "dev/introduction/core-concepts/events",
@@ -106,8 +105,7 @@
                 "dev/build/agents/debugging-testing/rate-limits",
                 "dev/build/agents/debugging-testing/common-issues"
               ]
-            },
-            "dev/build/agents/examples/overview"
+            }
           ]
         },
         {
