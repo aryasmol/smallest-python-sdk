@@ -126,28 +126,7 @@ When you're ready for production, deploy to Smallest AI's managed infrastructure
 | Option | Description |
 |--------|-------------|
 | `--entry-point <file>` | Specify the main Python file (default: `server.py`) |
-| `--verbose` | Enable detailed logging output |
 | `--help` | Show help for any command |
-
----
-
-## Verbose Logging
-
-For debugging, use the `--verbose` flag to see detailed logs:
-
-```bash
-smallestai agent chat --verbose
-```
-
-This shows:
-- WebSocket connection events
-- Message send/receive timestamps
-- Tool call invocations
-- Error stack traces
-
-<Tip>
-Use verbose mode when debugging latency issues or when tools aren't executing as expected.
-</Tip>
 
 ---
 
