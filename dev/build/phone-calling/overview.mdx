@@ -1,19 +1,14 @@
 ---
 title: "Calling & Campaigns"
 sidebarTitle: "Overview"
-description: "Make outbound calls and run automated campaigns."
+description: "Make outbound calls and retrieve call logs with the SDK."
 ---
 
-Use the SDK to make individual outbound calls or run large-scale calling campaigns. Both use the same agent you build - just different ways to trigger conversations.
+Use the SDK to make phone calls through your AI agents. Your agent handles the conversation automatically once connected.
 
-## Two Ways to Call
+## Making Calls
 
-| Method | Use Case | Scale |
-|--------|----------|-------|
-| **Outbound Call** | Single call, triggered by your code | 1 call at a time |
-| **Campaign** | Batch calls to a list of contacts | Hundreds to thousands |
-
-## Quick Example: Single Call
+The SDK provides a single method to initiate outbound calls:
 
 ```python
 from smallestai.atoms import AtomsClient
@@ -23,56 +18,59 @@ client = AtomsClient()
 # Make an outbound call
 response = client.start_outbound_call(
     conversation_outbound_post_request={
-        "agentId": "agent-123",
+        "agentId": "your-agent-id",
         "phoneNumber": "+14155551234"
     }
 )
 
-print(f"Call started: {response.data.call_id}")
+print(f"Call initiated: {response}")
+# → {'status': True, 'data': {'conversationId': 'CALL-1767900635803-8a3bee'}}
 ```
 
-## Quick Example: Campaign
+<Info>
+The `conversationId` returned is your call's unique identifier. Use it to retrieve call logs after the conversation ends.
+</Info>
 
-```python
-from smallestai.atoms import AtomsClient
+## Call Flow
 
-client = AtomsClient()
+When you call `start_outbound_call()`:
 
-# Create a campaign
-campaign = client.create_campaign(
-    campaign_post_request={
-        "name": "January Outreach",
-        "description": "Follow-up calls for January leads",
-        "agentId": "agent-123",
-        "audienceId": "audience-456"
-    }
-)
+```mermaid
+sequenceDiagram
+    participant You as Your Code
+    participant API as Smallest API
+    participant Agent as Your Agent
+    participant Phone as User's Phone
 
-# Start dialing
-client.start_campaign(id=campaign.data.id)
+    You->>API: start_outbound_call()
+    API->>You: conversationId
+    API->>Phone: Outbound call
+    Phone->>Agent: Connected
+    Agent->>Phone: AI conversation
+    Phone-->>Agent: User hangs up
+    Agent->>API: Call logs saved
 ```
 
-## When to Use Each
+1. API returns immediately with a `conversationId`
+2. The platform dials the phone number
+3. Once answered, your agent handles the conversation
+4. Call logs are stored automatically for later retrieval
 
-<CardGroup cols={2}>
-  <Card title="Single Outbound Call" icon="phone">
-    - Triggered by user action (e.g., "Call me back")
-    - Real-time integrations
-    - Testing and development
-    - Low-volume, on-demand calls
-  </Card>
-  <Card title="Campaign" icon="bullhorn">
-    - Scheduled outreach
-    - Lead follow-ups
-    - Appointment reminders
-    - High-volume dialing
-  </Card>
-</CardGroup>
+## What You Need
 
-## What You'll Learn
+| Requirement | Description |
+|-------------|-------------|
+| Agent ID | Create an agent in the [Smallest console](https://atoms.smallest.ai) first |
+| Phone Number | E.164 format with country code (e.g., `+14155551234`) |
+| API Key | Set as `SMALLEST_API_KEY` environment variable |
 
-| Page | Content |
-|------|---------|
-| [Outbound Calls](/dev/build/phone-calling/outbound-calls) | Make single calls with `start_outbound_call()` |
-| [Campaigns](/dev/build/phone-calling/campaigns) | Create, manage, and run campaigns |
-| [Call Logs](/dev/build/phone-calling/call-logs) | Retrieve conversation logs and analytics |
+## API Reference
+
+| Method | Description |
+|--------|-------------|
+| [`start_outbound_call()`](/dev/build/phone-calling/outbound-calls) | Initiate a single phone call |
+| [`get_conversation_logs()`](/dev/build/phone-calling/call-logs) | Retrieve logs after a call ends |
+
+<Note>
+**Campaigns are currently in beta.** Campaign management functions exist in the SDK but may have stability issues. Contact support for access.
+</Note>

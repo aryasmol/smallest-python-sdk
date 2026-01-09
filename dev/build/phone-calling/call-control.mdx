@@ -1,159 +1,162 @@
 ---
 title: "Call Control"
 sidebarTitle: "Call Control"
-description: "End calls, transfer to humans, and control call flow."
+description: "End calls and transfer to humans from within your agent."
 ---
 
-Control the call lifecycle from your agent. When users say goodbye, want to speak to a human, or need to be transferred, your agent can trigger these actions.
+Control the call flow from within your agent's conversation. End calls gracefully or transfer to a human when needed.
 
-## End Call
+## Ending Calls
 
-Send `SDKAgentEndCallEvent()` when the user is done.
-
-```python
-from smallestai.atoms.agent.events import SDKAgentEndCallEvent
-from smallestai.atoms.agent.tools import function_tool
-
-class MyAgent(OutputAgentNode):
-    @function_tool()
-    async def end_call(self):
-        """End the call when the user says goodbye or is done."""
-        await self.send_event(SDKAgentEndCallEvent())
-        return None
-```
-
-The LLM will call this when the user says things like "thanks, bye" or "that's all I needed."
-
-> [!TIP]
-> Guide the LLM in your system prompt: "Use end_call when the user says goodbye or indicates they're done."
-
-## Transfer Call
-
-Send `SDKAgentTransferConversationEvent()` to hand off to a human.
+Use `SDKAgentEndCallEvent` to have your agent end the call:
 
 ```python
-from smallestai.atoms.agent.events import (
-    SDKAgentTransferConversationEvent,
-    TransferOption,
-    TransferOptionType
-)
+from smallestai.atoms.agentic import OutputAgentNode
+from smallestai.atoms import SDKAgentEndCallEvent
 
 class MyAgent(OutputAgentNode):
-    @function_tool()
-    async def transfer_to_human(self, reason: str):
-        """Transfer the call to a human agent.
+    async def on_conversation_turn(self, user_message: str):
+        # Check if user wants to end
+        if "goodbye" in user_message.lower():
+            await self.say("Thank you for calling. Goodbye!")
+            return SDKAgentEndCallEvent(reason="user_requested")
         
-        Args:
-            reason: Why the transfer is needed
-        """
-        await self.send_event(SDKAgentTransferConversationEvent(
-            transfer_call_number="+1234567890",
-            transfer_options=TransferOption(
-                type=TransferOptionType.COLD_TRANSFER
-            ),
-            on_hold_music="ringtone"
-        ))
-        return {"status": "transferring", "reason": reason}
+        # Continue normal conversation
+        response = await self.generate_response(user_message)
+        await self.say(response)
 ```
 
-### Transfer Types
+### End Call Parameters
 
-| Type | Behavior |
-|------|----------|
-| `COLD_TRANSFER` | Immediately connect to the new number |
-| `WARM_TRANSFER` | Agent stays on while connecting |
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `reason` | string | Why the call ended (for logging) |
 
-### Hold Music
+Common reasons:
+- `user_requested` - User asked to end
+- `task_completed` - Agent finished its purpose
+- `escalation` - Transferring to human
+- `error` - Something went wrong
 
-| Value | Sound |
-|-------|-------|
-| `"ringtone"` | Standard ring tone |
-| `"relaxing_sound"` | Calm background music |
-| `"uplifting_beats"` | Upbeat hold music |
-| `"none"` | Silence |
+## Transferring to Humans
+
+Use `SDKAgentTransferConversationEvent` to hand off to a human agent:
+
+```python
+from smallestai.atoms.agentic import OutputAgentNode
+from smallestai.atoms import SDKAgentTransferConversationEvent
+
+class SupportAgent(OutputAgentNode):
+    async def on_conversation_turn(self, user_message: str):
+        # Detect escalation triggers
+        escalation_phrases = ["speak to human", "real person", "supervisor"]
+        
+        if any(phrase in user_message.lower() for phrase in escalation_phrases):
+            await self.say("I'll transfer you to a human agent now. Please hold.")
+            return SDKAgentTransferConversationEvent(
+                target_number="+14155551234",
+                reason="user_requested_human"
+            )
+        
+        # Normal conversation
+        response = await self.generate_response(user_message)
+        await self.say(response)
+```
+
+### Transfer Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `target_number` | string | Yes | Human agent's phone number (E.164) |
+| `reason` | string | No | Why the transfer happened |
 
 ## Complete Example
 
-Full agent with `@function_tool` for end_call, order lookup, and streaming.
+A full agent that handles endings and transfers:
 
 ```python
-from smallestai.atoms.agent.nodes import OutputAgentNode
-from smallestai.atoms.agent.clients.openai import OpenAIClient
-from smallestai.atoms.agent.tools import ToolRegistry, function_tool
-from smallestai.atoms.agent.events import SDKAgentEndCallEvent
+from smallestai.atoms.agentic import OutputAgentNode
+from smallestai.atoms import SDKAgentEndCallEvent, SDKAgentTransferConversationEvent
+from smallestai.atoms.agentic.tools import function_tool
 
-class SupportAgent(OutputAgentNode):
-    def __init__(self):
-        super().__init__(name="support-agent")
-        self.llm = OpenAIClient(model="gpt-4o-mini")
-        
-        self.tool_registry = ToolRegistry()
-        self.tool_registry.discover(self)
-        
-        self.context.add_message({
-            "role": "system",
-            "content": "You are a support agent. Help users with their questions. "
-                      "Use end_call when they're done."
-        })
+class CustomerServiceAgent(OutputAgentNode):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.context.add_message(
+            "system",
+            """You are a helpful customer service agent. 
+            Handle inquiries professionally. 
+            Transfer to humans when requested or for complex issues."""
+        )
     
     @function_tool()
-    def get_order_status(self, order_id: str):
-        """Look up an order's status.
+    def end_call(self, reason: str = "completed"):
+        """End the call gracefully.
         
         Args:
-            order_id: Order ID like "ORD-12345"
+            reason: Why the call is ending
         """
-        return {"status": "shipped", "eta": "Tomorrow"}
+        return SDKAgentEndCallEvent(reason=reason)
     
     @function_tool()
-    async def end_call(self):
-        """End the call when the user says goodbye."""
-        await self.send_event(SDKAgentEndCallEvent())
-        return None
+    def transfer_to_human(self, department: str = "general"):
+        """Transfer the call to a human agent.
+        
+        Args:
+            department: Which department to transfer to
+        """
+        # Map departments to numbers
+        numbers = {
+            "sales": "+14155551001",
+            "support": "+14155551002",
+            "billing": "+14155551003",
+            "general": "+14155551000"
+        }
+        
+        target = numbers.get(department, numbers["general"])
+        return SDKAgentTransferConversationEvent(
+            target_number=target,
+            reason=f"transfer_to_{department}"
+        )
     
-    async def generate_response(self):
-        response = await self.llm.chat(
-            messages=self.context.messages,
-            stream=True,
-            tools=self.tool_registry.get_schemas()
+    async def on_conversation_turn(self, user_message: str):
+        # Let the LLM decide when to use tools
+        response = await self.generate_response(
+            user_message,
+            tools=[self.end_call, self.transfer_to_human]
         )
         
-        tool_calls = []
-        async for chunk in response:
-            if chunk.content:
-                yield chunk.content
-            if chunk.tool_calls:
-                tool_calls.extend(chunk.tool_calls)
+        # Check if response is a control event
+        if isinstance(response, (SDKAgentEndCallEvent, SDKAgentTransferConversationEvent)):
+            return response
         
-        if tool_calls:
-            results = await self.tool_registry.execute(tool_calls=tool_calls, parallel=True)
-            
-            self.context.add_messages([
-                {
-                    "role": "assistant",
-                    "content": "",
-                    "tool_calls": [
-                        {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": str(tc.arguments)}}
-                        for tc in tool_calls
-                    ]
-                },
-                *[{"role": "tool", "tool_call_id": tc.id, "content": str(result)}
-                  for tc, result in zip(tool_calls, results)]
-            ])
-            
-            final = await self.llm.chat(messages=self.context.messages, stream=True)
-            async for chunk in final:
-                if chunk.content:
-                    yield chunk.content
+        await self.say(response)
 ```
 
-## Tips
+## Best Practices
 
-<AccordionGroup>
-  <Accordion title="Always return from action tools">
-    Even if the action just sends an event, return something (even `None`) so the LLM knows it succeeded.
-  </Accordion>
-  <Accordion title="Log transfers for review">
-    Track transfer reasons to identify patterns and improve your agent.
-  </Accordion>
-</AccordionGroup>
+<CardGroup cols={2}>
+  <Card title="Announce transfers" icon="phone-volume">
+    Always tell the user before transferring: "I'll connect you to..."
+  </Card>
+  <Card title="Log reasons" icon="clipboard">
+    Include descriptive reasons for analytics and debugging.
+  </Card>
+  <Card title="Graceful endings" icon="hand-wave">
+    Say goodbye before ending - don't just hang up.
+  </Card>
+  <Card title="Fallback numbers" icon="shield">
+    Have a general transfer number if specific departments aren't available.
+  </Card>
+</CardGroup>
+
+## Call Flow Events
+
+When these events are triggered, they appear in the call logs:
+
+| Event | Log Entry |
+|-------|-----------|
+| `SDKAgentEndCallEvent` | `hangupSource: "agent"`, `hangupCauseName: "agent_hangup"` |
+| `SDKAgentTransferConversationEvent` | `transferTarget: "+1..."`, `transferReason: "..."` |
+
+Use these in your [call logs](/dev/build/phone-calling/call-logs) analysis to track transfer and ending patterns.

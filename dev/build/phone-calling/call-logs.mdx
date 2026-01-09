@@ -1,95 +1,250 @@
 ---
 title: "Call Logs"
 sidebarTitle: "Call Logs"
-description: "Retrieve conversation logs and call history."
+description: "Retrieve conversation transcripts, duration, cost, and analytics."
 ---
 
-After calls complete, retrieve logs to analyze conversations, debug issues, or track metrics.
+After a call ends, retrieve the full conversation log including transcripts, timing, and cost breakdown.
 
-## Getting Conversation Logs
+## Getting Call Logs
+
+Use `get_conversation_logs()` with the `conversationId` returned from `start_outbound_call()`:
 
 ```python
 from smallestai.atoms import AtomsClient
 
 client = AtomsClient()
 
-# Get logs for a specific conversation
-logs = client.get_conversation_logs(id="conversation-123")
+# Get logs for a completed call
+logs = client.get_conversation_logs(id="CALL-1767900635803-8a3bee")
 
-print(f"Duration: {logs.data.duration}")
-print(f"Status: {logs.data.status}")
+print(logs)
 ```
 
-## Log Data
+<Note>
+Call logs are only available after the call ends. If the call is still in progress, you may get incomplete data.
+</Note>
 
-Conversation logs include:
+## Using Raw API (Recommended)
 
-| Field | Description |
-|-------|-------------|
-| `id` | Unique conversation ID |
-| `agent_id` | Agent that handled the call |
-| `phone_number` | Phone number called |
-| `duration` | Call duration in seconds |
-| `status` | Final call status |
-| `started_at` | When the call started |
-| `ended_at` | When the call ended |
-| `messages` | Transcript of the conversation |
-
-## Analyzing Call Transcripts
+For the most complete data, use the REST API directly:
 
 ```python
-# Get conversation with transcript
-logs = client.get_conversation_logs(id="conversation-123")
+import requests
+import os
 
-# Print the conversation
-for message in logs.data.messages:
-    role = message.role
-    content = message.content
-    print(f"{role}: {content}")
+api_key = os.getenv("SMALLEST_API_KEY")
+call_id = "CALL-1767900635803-8a3bee"
+
+response = requests.get(
+    f"https://atoms.smallest.ai/api/v1/conversation/{call_id}",
+    headers={"Authorization": f"Bearer {api_key}"}
+)
+
+logs = response.json()
+print(logs)
 ```
 
-## Use Cases
+## Response Structure
 
-<AccordionGroup>
-  <Accordion title="Quality assurance">
-    Review call transcripts to ensure agents are following scripts and handling objections correctly.
-  </Accordion>
-  
-  <Accordion title="Training data">
-    Use successful call transcripts to improve your agent prompts and fine-tune behavior.
-  </Accordion>
-  
-  <Accordion title="Compliance">
-    Store call logs for regulatory compliance and audit trails.
-  </Accordion>
-  
-  <Accordion title="Analytics">
-    Track call durations, outcomes, and identify patterns across conversations.
-  </Accordion>
-</AccordionGroup>
+A call log contains comprehensive data:
 
-## Exporting Logs
+```python
+{
+    "status": True,
+    "data": {
+        "callId": "CALL-1767900635803-8a3bee",
+        "fromNumber": "+918035317096",
+        "toNumber": "+916366821717",
+        "callDurationMs": 33206,
+        "callCost": 0.023,
+        "type": "telephony_outbound",
+        "voiceConfigUsed": {
+            "model": "waves_lightning_v2",
+            "voiceId": "zorin",
+            "gender": "male"
+        },
+        "slmModelUsed": "electron",
+        "events": [...],
+        "variables": {...}
+    }
+}
+```
 
-Export logs for analysis in external tools:
+## Key Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `callId` | string | Unique call identifier |
+| `fromNumber` | string | Agent's phone number |
+| `toNumber` | string | User's phone number |
+| `callDurationMs` | number | Call duration in milliseconds |
+| `callCost` | number | Total cost in USD |
+| `type` | string | `telephony_outbound` or `telephony_inbound` |
+| `events` | array | Timeline of all call events |
+| `voiceConfigUsed` | object | Voice model and settings used |
+| `slmModelUsed` | string | LLM model used for conversation |
+
+## Call Events
+
+The `events` array contains a timeline of everything that happened:
+
+| Event Type | Description |
+|------------|-------------|
+| `call_initiated` | Call was started |
+| `call_connected` | User answered |
+| `transcriber_output` | User speech transcribed |
+| `agent_response` | Agent spoke |
+| `call_summary` | Call ended, includes final status |
+| `call_cost` | Cost breakdown |
+
+### Example: Extracting Transcript
+
+```python
+import requests
+import os
+
+def get_transcript(call_id: str) -> list:
+    """Extract the conversation transcript from call logs."""
+    
+    response = requests.get(
+        f"https://atoms.smallest.ai/api/v1/conversation/{call_id}",
+        headers={"Authorization": f"Bearer {os.getenv('SMALLEST_API_KEY')}"}
+    )
+    
+    events = response.json()["data"]["events"]
+    transcript = []
+    
+    for event in events:
+        if event["eventType"] == "transcriber_output":
+            transcript.append({
+                "speaker": "user",
+                "text": event.get("text", ""),
+                "time": event["eventTime"]
+            })
+        elif event["eventType"] == "agent_response":
+            transcript.append({
+                "speaker": "agent", 
+                "text": event.get("text", ""),
+                "time": event["eventTime"]
+            })
+    
+    return transcript
+
+# Usage
+transcript = get_transcript("CALL-1767900635803-8a3bee")
+for msg in transcript:
+    print(f"[{msg['speaker']}]: {msg['text']}")
+```
+
+## Cost Breakdown
+
+The `call_cost` event provides detailed cost information:
+
+```python
+{
+    "eventType": "call_cost",
+    "ttsCost": 0.0,
+    "transcriberCost": 0.011,
+    "telephonyCost": 0.011,
+    "fixedCost": 0.011,
+    "totalCost": 0.034,
+    "appliedDiscount": 0.011,
+    "discountedTotalCost": 0.023
+}
+```
+
+| Cost Component | Description |
+|----------------|-------------|
+| `ttsCost` | Text-to-speech generation |
+| `transcriberCost` | Speech-to-text transcription |
+| `telephonyCost` | Phone network charges |
+| `fixedCost` | Platform fee |
+| `discountedTotalCost` | Final cost after any discounts |
+
+## Call Summary
+
+The `call_summary` event shows how the call ended:
+
+```python
+{
+    "eventType": "call_summary",
+    "callDurationMs": 33206,
+    "callStatus": "completed",
+    "hangupCauseName": "user_hangup",
+    "hangupSource": "user"
+}
+```
+
+| Hangup Cause | Description |
+|--------------|-------------|
+| `user_hangup` | User ended the call |
+| `agent_hangup` | Agent ended the call |
+| `no_answer` | User didn't answer |
+| `busy` | Line was busy |
+| `failed` | Call failed to connect |
+
+## Practical Examples
+
+### Save Call Log to File
 
 ```python
 import json
+import requests
+import os
 
-# Get logs
-logs = client.get_conversation_logs(id="conversation-123")
+def save_call_log(call_id: str, filename: str = None):
+    """Save complete call log to a JSON file."""
+    
+    response = requests.get(
+        f"https://atoms.smallest.ai/api/v1/conversation/{call_id}",
+        headers={"Authorization": f"Bearer {os.getenv('SMALLEST_API_KEY')}"}
+    )
+    
+    logs = response.json()
+    filename = filename or f"{call_id}.json"
+    
+    with open(filename, "w") as f:
+        json.dump(logs, f, indent=2)
+    
+    print(f"Saved to {filename}")
 
-# Export to JSON
-with open("call_log.json", "w") as f:
-    json.dump(logs.data.to_dict(), f, indent=2)
+# Usage
+save_call_log("CALL-1767900635803-8a3bee")
+```
+
+### Calculate Total Spend
+
+```python
+def get_call_cost(call_id: str) -> float:
+    """Get the total cost for a call."""
+    
+    response = requests.get(
+        f"https://atoms.smallest.ai/api/v1/conversation/{call_id}",
+        headers={"Authorization": f"Bearer {os.getenv('SMALLEST_API_KEY')}"}
+    )
+    
+    return response.json()["data"].get("callCost", 0)
+
+# Usage
+cost = get_call_cost("CALL-1767900635803-8a3bee")
+print(f"Call cost: ${cost:.4f}")
+# → Call cost: $0.0232
 ```
 
 ## Best Practices
 
 <CardGroup cols={2}>
-  <Card title="Store call IDs" icon="database">
-    Save call IDs when making calls so you can retrieve logs later.
+  <Card title="Store conversation IDs" icon="database">
+    Save the `conversationId` from `start_outbound_call()` in your database.
+  </Card>
+  <Card title="Wait for call completion" icon="clock">
+    Logs are incomplete until the call ends. Wait 5-10 seconds after hangup.
   </Card>
   <Card title="Regular exports" icon="download">
-    Export logs regularly for backup and analysis.
+    Export logs regularly for backup and compliance.
+  </Card>
+  <Card title="Track costs" icon="dollar-sign">
+    Sum `callCost` across calls to monitor spending.
   </Card>
 </CardGroup>

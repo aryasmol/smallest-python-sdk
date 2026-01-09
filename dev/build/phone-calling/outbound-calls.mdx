@@ -1,62 +1,95 @@
 ---
 title: "Outbound Calls"
-sidebarTitle: "Single Calls"
-description: "Make individual outbound calls with the SDK."
+sidebarTitle: "Making Calls"
+description: "Initiate phone calls with your AI agent using the SDK."
 ---
 
-Use `start_outbound_call()` to make a single phone call. The call connects to your agent and starts a conversation.
+Use `start_outbound_call()` to make a phone call. Your agent will handle the conversation once the call connects.
 
-## Making a Call
-
-Call `client.start_outbound_call()` with the agent ID and phone number.
+## Basic Usage
 
 ```python
 from smallestai.atoms import AtomsClient
 
 client = AtomsClient()
 
-# Start an outbound call
+# Make an outbound call
 response = client.start_outbound_call(
     conversation_outbound_post_request={
-        "agentId": "agent-123",
-        "phoneNumber": "+14155551234"
+        "agentId": "6942e86879288dc4b6723d3d",
+        "phoneNumber": "+916366821717"
     }
 )
 
-print(f"Call ID: {response.data.call_id}")
+print(response)
+# → {'status': True, 'data': {'conversationId': 'CALL-1767900635803-8a3bee'}}
 ```
 
-### Parameters
+The call connects immediately. Save the `conversationId` to retrieve logs later.
+
+## Parameters
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `agentId` | string | Yes | ID of the agent to handle the call |
-| `phoneNumber` | string | Yes | Phone number to call (E.164 format) |
+| `agentId` | string | Yes | The agent ID from your Smallest console |
+| `phoneNumber` | string | Yes | Phone number in E.164 format |
 
-### Phone Number Format
+## Phone Number Format (E.164)
 
-Use E.164 format for phone numbers:
+Always include the country code with a `+` prefix:
 
 | Country | Format | Example |
 |---------|--------|---------|
 | US/Canada | +1XXXXXXXXXX | +14155551234 |
 | UK | +44XXXXXXXXXX | +442071234567 |
-| India | +91XXXXXXXXXX | +919876543210 |
+| India | +91XXXXXXXXXX | +916366821717 |
+| Germany | +49XXXXXXXXXX | +4930123456 |
 
-## Integration Examples
+<Warning>
+Invalid phone formats will return a 400 error. Always validate numbers before calling.
+</Warning>
 
-### Trigger from User Input
+## Getting Your Agent ID
 
-Wrap the SDK call in your web app's callback handler.
+You can find your agent ID in two ways:
+
+### Option 1: Smallest Console
+Navigate to your agent in the [Smallest console](https://atoms.smallest.ai) and copy the ID from the URL or settings.
+
+### Option 2: List Agents via API
 
 ```python
-# In your web app's callback endpoint
+import requests
+import os
+
+headers = {"Authorization": f"Bearer {os.getenv('SMALLEST_API_KEY')}"}
+response = requests.get(
+    "https://atoms.smallest.ai/api/v1/agent",
+    headers=headers
+)
+
+agents = response.json()["data"]["agents"]
+for agent in agents:
+    print(f"{agent['name']}: {agent['_id']}")
+```
+
+## Practical Examples
+
+### Callback Request Handler
+
+Trigger a call when a user requests a callback from your web app:
+
+```python
+from fastapi import FastAPI
+from smallestai.atoms import AtomsClient
+
+app = FastAPI()
+client = AtomsClient()
+
 @app.post("/request-callback")
-async def request_callback(phone: str, user_id: str):
-    # Get the right agent for this user
-    agent_id = get_agent_for_user(user_id)
+async def request_callback(phone: str, agent_id: str):
+    """User clicked 'Call me back' on your website."""
     
-    # Start the call
     response = client.start_outbound_call(
         conversation_outbound_post_request={
             "agentId": agent_id,
@@ -64,37 +97,53 @@ async def request_callback(phone: str, user_id: str):
         }
     )
     
-    return {"status": "calling", "call_id": response.data.call_id}
+    # Store the conversation ID for later
+    conversation_id = response["data"]["conversationId"]
+    
+    return {
+        "status": "calling",
+        "conversationId": conversation_id
+    }
 ```
 
-### Scheduled Callback
+### Appointment Reminder
 
-Combine with `schedule` to run calls at specific times.
+Call customers to remind them of upcoming appointments:
 
 ```python
-import schedule
+from smallestai.atoms import AtomsClient
 import time
 
-def morning_check_in():
-    # Call priority customers every morning
-    for customer in get_priority_customers():
-        client.start_outbound_call(
-            conversation_outbound_post_request={
-                "agentId": "support-agent",
-                "phoneNumber": customer.phone
-            }
-        )
-        time.sleep(5)  # Space out calls
+client = AtomsClient()
 
-schedule.every().day.at("09:00").do(morning_check_in)
+def send_appointment_reminders(appointments: list):
+    """Call each customer with an appointment reminder."""
+    
+    for apt in appointments:
+        try:
+            response = client.start_outbound_call(
+                conversation_outbound_post_request={
+                    "agentId": "reminder-agent-id",
+                    "phoneNumber": apt["phone"]
+                }
+            )
+            print(f"Called {apt['name']}: {response['data']['conversationId']}")
+            
+            # Rate limit: wait between calls
+            time.sleep(5)
+            
+        except Exception as e:
+            print(f"Failed to call {apt['name']}: {e}")
 ```
 
 ## Error Handling
 
-Catch `ApiException` to handle invalid numbers or missing agents.
+Handle common errors when making calls:
 
 ```python
-from smallestai.atoms.exceptions import ApiException
+from smallestai.atoms import AtomsClient
+
+client = AtomsClient()
 
 try:
     response = client.start_outbound_call(
@@ -103,28 +152,58 @@ try:
             "phoneNumber": "+14155551234"
         }
     )
-except ApiException as e:
-    if e.status == 400:
-        print("Invalid phone number format")
-    elif e.status == 404:
-        print("Agent not found")
+    print(f"Call started: {response['data']['conversationId']}")
+    
+except Exception as e:
+    error = str(e)
+    
+    if "Invalid agent id" in error:
+        print("Error: Agent ID not found. Check your agent exists.")
+    elif "Invalid phone" in error:
+        print("Error: Invalid phone number format. Use E.164.")
+    elif "400" in error:
+        print(f"Validation error: {error}")
+    elif "401" in error:
+        print("Authentication error: Check your API key.")
     else:
-        print(f"Error: {e}")
+        print(f"Unexpected error: {error}")
 ```
+
+## Response Format
+
+A successful call returns:
+
+```python
+{
+    "status": True,
+    "data": {
+        "conversationId": "CALL-1767900635803-8a3bee"
+    }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `status` | `True` if call was initiated |
+| `conversationId` | Unique ID to track this call |
 
 ## Best Practices
 
 <CardGroup cols={2}>
-  <Card title="Use E.164 format" icon="phone">
-    Always include country code with + prefix.
+  <Card title="Validate phone numbers" icon="phone">
+    Use a library like `phonenumbers` to validate before calling.
   </Card>
-  <Card title="Rate limit" icon="gauge">
-    Space out calls to avoid overwhelming your agent.
+  <Card title="Rate limit calls" icon="gauge">
+    Add delays between calls (5-10 seconds) to avoid overwhelming your agents.
   </Card>
-  <Card title="Handle failures" icon="shield">
-    Wrap calls in try/except and log failures.
+  <Card title="Store conversation IDs" icon="database">
+    Save the `conversationId` in your database to retrieve logs later.
   </Card>
-  <Card title="Validate numbers" icon="check">
-    Validate phone numbers before attempting calls.
+  <Card title="Handle errors gracefully" icon="shield">
+    Wrap calls in try/except and log failures for retry.
   </Card>
 </CardGroup>
+
+## Next Steps
+
+After making calls, [retrieve the conversation logs](/dev/build/phone-calling/call-logs) to see transcripts, duration, and cost.
