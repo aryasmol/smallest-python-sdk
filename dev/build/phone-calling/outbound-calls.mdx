@@ -21,11 +21,13 @@ response = client.start_outbound_call(
     }
 )
 
-print(response)
-# → {'status': True, 'data': {'conversationId': 'CALL-1767900635803-8a3bee'}}
+# Access the conversation ID
+conversation_id = response.data.conversation_id
+print(f"Call started: {conversation_id}")
+# → Call started: CALL-1767900635803-8a3bee
 ```
 
-The call connects immediately. Save the `conversationId` to retrieve logs later.
+The call connects immediately. Save the `conversation_id` to retrieve logs later.
 
 ## Parameters
 
@@ -97,12 +99,9 @@ async def request_callback(phone: str, agent_id: str):
         }
     )
     
-    # Store the conversation ID for later
-    conversation_id = response["data"]["conversationId"]
-    
     return {
         "status": "calling",
-        "conversationId": conversation_id
+        "conversationId": response.data.conversation_id
     }
 ```
 
@@ -171,21 +170,17 @@ except Exception as e:
 
 ## Response Format
 
-A successful call returns:
+A successful call returns a typed response object:
 
 ```python
-{
-    "status": True,
-    "data": {
-        "conversationId": "CALL-1767900635803-8a3bee"
-    }
-}
+# response.status = True
+# response.data.conversation_id = "CALL-1767900635803-8a3bee"
 ```
 
-| Field | Description |
-|-------|-------------|
-| `status` | `True` if call was initiated |
-| `conversationId` | Unique ID to track this call |
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `status` | bool | `True` if call was initiated |
+| `data.conversation_id` | string | Unique ID to track this call |
 
 ## Best Practices
 

@@ -8,7 +8,7 @@ After a call ends, retrieve the full conversation log including transcripts, tim
 
 ## Getting Call Logs
 
-Use `get_conversation_logs()` with the `conversationId` returned from `start_outbound_call()`:
+### Using the SDK
 
 ```python
 from smallestai.atoms import AtomsClient
@@ -17,17 +17,16 @@ client = AtomsClient()
 
 # Get logs for a completed call
 logs = client.get_conversation_logs(id="CALL-1767900635803-8a3bee")
-
-print(logs)
+print(logs.data)
 ```
 
-<Note>
-Call logs are only available after the call ends. If the call is still in progress, you may get incomplete data.
-</Note>
+<Warning>
+**SDK Limitation:** The SDK may throw a validation error with certain voice configurations. If this happens, use the REST API directly (see below).
+</Warning>
 
-## Using Raw API (Recommended)
+### Using REST API (Recommended)
 
-For the most complete data, use the REST API directly:
+For the most reliable and complete data, use the REST API:
 
 ```python
 import requests
@@ -42,8 +41,12 @@ response = requests.get(
 )
 
 logs = response.json()
-print(logs)
+print(logs["data"])
 ```
+
+<Note>
+Call logs are only available after the call ends. If the call is still in progress, you may get incomplete data.
+</Note>
 
 ## Response Structure
 
