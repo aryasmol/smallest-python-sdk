@@ -17,20 +17,50 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, StrictInt
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Optional, Set
 from typing_extensions import Self
+from datetime import datetime
 
 class CampaignPostRequest(BaseModel):
     """
-    CampaignPostRequest
+    Request model for creating a campaign.
+    
+    A campaign allows you to make outbound calls to an audience using an agent.
+    You can schedule campaigns, configure retries, and assign phone numbers.
     """ # noqa: E501
     name: StrictStr = Field(description="The name of the campaign")
     description: Optional[StrictStr] = Field(default=None, description="The description of the campaign")
-    audience_id: StrictStr = Field(description="The ID of the audience", alias="audienceId")
-    agent_id: StrictStr = Field(description="The ID of the agent", alias="agentId")
-    __properties: ClassVar[List[str]] = ["name", "description", "audienceId", "agentId"]
+    audience_id: StrictStr = Field(description="The ID of the audience to call", alias="audienceId")
+    agent_id: StrictStr = Field(description="The ID of the agent to use for calls", alias="agentId")
+    phone_number_ids: List[StrictStr] = Field(
+        description="Array of phone number IDs to use for outbound calls. Get IDs from GET /product/phone-numbers",
+        alias="phoneNumberIds"
+    )
+    scheduled_at: Optional[str] = Field(
+        default=None, 
+        description="ISO 8601 datetime to schedule the campaign. If set, campaign starts automatically at this time.",
+        alias="scheduledAt"
+    )
+    max_retries: Optional[StrictInt] = Field(
+        default=3, 
+        description="Maximum retry attempts per contact (0-10)",
+        alias="maxRetries",
+        ge=0,
+        le=10
+    )
+    retry_delay: Optional[StrictInt] = Field(
+        default=15, 
+        description="Delay between retries in minutes (1-1440)",
+        alias="retryDelay",
+        ge=1,
+        le=1440
+    )
+    __properties: ClassVar[List[str]] = [
+        "name", "description", "audienceId", "agentId", 
+        "phoneNumberIds", "scheduledAt", "maxRetries", "retryDelay"
+    ]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -86,8 +116,11 @@ class CampaignPostRequest(BaseModel):
             "name": obj.get("name"),
             "description": obj.get("description"),
             "audienceId": obj.get("audienceId"),
-            "agentId": obj.get("agentId")
+            "agentId": obj.get("agentId"),
+            "phoneNumberIds": obj.get("phoneNumberIds"),
+            "scheduledAt": obj.get("scheduledAt"),
+            "maxRetries": obj.get("maxRetries", 3),
+            "retryDelay": obj.get("retryDelay", 15)
         })
         return _obj
-
 
