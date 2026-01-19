@@ -20,9 +20,14 @@ from smallestai.atoms.api.campaigns_api import CampaignsApi
 from smallestai.atoms.models.campaign_post_request import CampaignPostRequest
 from smallestai.atoms.models.campaign_get_request import CampaignGetRequest
 from smallestai.atoms.api.agent_templates_api import AgentTemplatesApi
-from smallestai.atoms.models.create_agent_from_template_request import CreateAgentFromTemplateRequest
 from smallestai.atoms.api.logs_api import LogsApi
+from smallestai.atoms.models.create_agent_from_template_request import CreateAgentFromTemplateRequest
 from smallestai.atoms.models.conversation_id_get200_response import ConversationIdGet200Response
+# New modular managers (flat structure)
+from smallestai.atoms.call import Call
+from smallestai.atoms.audience import Audience
+from smallestai.atoms.campaign import Campaign
+from smallestai.atoms.kb import KB
 
 class AtomsClient:
     def __init__(self, configuration=None) -> None:
@@ -38,6 +43,37 @@ class AtomsClient:
         self.campaigns_api = CampaignsApi(self.api_client)
         self.agent_templates_api = AgentTemplatesApi(self.api_client)
         self.logs_api = LogsApi(self.api_client)
+        
+        # Initialize modular managers
+        base_url = self.api_client.configuration.host
+        self._call = Call(base_url)
+        self._audience = Audience(base_url)
+        self._campaign = Campaign(base_url)
+        self._kb = KB(base_url)
+
+    # ================================================================
+    # Module Properties (Flat API)
+    # ================================================================
+
+    @property
+    def call(self):
+        """Call management and analytics."""
+        return self._call
+    
+    @property
+    def audience(self):
+        """Audience management."""
+        return self._audience
+
+    @property
+    def campaign(self):
+        """Campaign management."""
+        return self._campaign
+        
+    @property
+    def kb(self):
+        """Knowledge Base management."""
+        return self._kb
 
     # Agent Methods
     @validate_call
